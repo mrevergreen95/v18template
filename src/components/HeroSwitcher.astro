@@ -1,0 +1,182 @@
+---
+import { siteSettings, showHeroToggle, showHeroStandard, showHeroConfigurator, showHeroTooltip } from '@/lib/data';
+import Icon from '@/components/Icon.astro';
+import LeadForm from '@/components/LeadForm.astro';
+import DakConfigurator from '@/components/configurators/DakConfigurator.astro';
+import KozijnConfigurator from '@/components/configurators/KozijnConfigurator.astro';
+import ElektraConfigurator from '@/components/configurators/ElektraConfigurator.astro';
+
+interface Props {
+  formId?: string;
+}
+
+const { formId = 'lead-form' } = Astro.props;
+
+const tooltipText = '✨ Probeer de configurator!';
+
+const ConfiguratorComponent = {
+  dak: DakConfigurator,
+  kozijn: KozijnConfigurator,
+  elektra: ElektraConfigurator,
+}[siteSettings.configuratorType ?? 'dak'];
+
+const switchable = showHeroToggle; // demo | hybrid
+const initialTab = siteSettings.defaultHeroTab;
+---
+
+<div class="w-full max-w-md mx-auto lg:mx-0 lg:ml-auto" id={formId} data-hero-switcher data-initial-tab={initialTab}>
+  {switchable && (
+    <div class="mb-4" data-hero-toggle-wrap data-show-tooltip={showHeroTooltip ? 'true' : undefined}>
+      <div
+        role="tablist"
+        aria-label="Kies uw aanvraagmethode"
+        class="relative flex items-center gap-1 p-1 rounded-2xl bg-white/10 backdrop-blur-md border border-white/20 shadow-lg"
+      >
+        <span
+          data-toggle-thumb
+          class="absolute top-1 bottom-1 left-1 rounded-xl bg-white shadow-md transition-transform duration-300 ease-out will-change-transform"
+          style={`width: calc(50% - 0.25rem); transform: translateX(${initialTab === 'configurator' ? '100%' : '0'});`}
+          aria-hidden="true"
+        ></span>
+
+        <button
+          type="button"
+          role="tab"
+          id={`${formId}-tab-standard`}
+          data-tab="standard"
+          aria-selected={initialTab === 'standard' ? 'true' : 'false'}
+          aria-controls={`${formId}-panel-standard`}
+          class:list={[
+            'relative z-10 flex-1 flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition-colors duration-300 cursor-pointer',
+            initialTab === 'standard' ? 'text-brand-dark' : 'text-white/80 hover:text-white',
+          ]}
+        >
+          <Icon name="clipboard" class="w-4 h-4 shrink-0" />
+          Snel contact
+        </button>
+
+        <button
+          type="button"
+          role="tab"
+          id={`${formId}-tab-configurator`}
+          data-tab="configurator"
+          aria-selected={initialTab === 'configurator' ? 'true' : 'false'}
+          aria-controls={`${formId}-panel-configurator`}
+          class:list={[
+            'relative z-10 flex-1 flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition-colors duration-300 cursor-pointer',
+            initialTab === 'configurator' ? 'text-brand-dark' : 'text-white/80 hover:text-white',
+          ]}
+        >
+          <Icon name="sparkles" class="w-4 h-4 shrink-0" />
+          Smart AI Project-Configurator
+        </button>
+      </div>
+
+      {showHeroTooltip && (
+        <div
+          data-hero-tooltip
+          class="relative mx-auto mt-2 w-fit max-w-full flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-brand-primary text-white text-xs font-bold shadow-lg cursor-pointer select-none transition-all duration-300 animate-bounce"
+          role="presentation"
+        >
+          {tooltipText}
+          <span class="absolute -top-1 left-1/2 -translate-x-1/2 w-2 h-2 rotate-45 bg-brand-primary" aria-hidden="true"></span>
+        </div>
+      )}
+    </div>
+  )}
+
+  <div class="relative">
+    {showHeroStandard && (
+      <div
+        role="tabpanel"
+        id={`${formId}-panel-standard`}
+        aria-labelledby={`${formId}-tab-standard`}
+        data-hero-panel="standard"
+        class:list={['', switchable && initialTab !== 'standard' ? 'hidden' : '']}
+      >
+        <LeadForm formId={`${formId}-standard-form`} />
+      </div>
+    )}
+
+    {showHeroConfigurator && siteSettings.configuratorType && (
+      <div
+        role={switchable ? 'tabpanel' : undefined}
+        id={`${formId}-panel-configurator`}
+        aria-labelledby={switchable ? `${formId}-tab-configurator` : undefined}
+        data-hero-panel="configurator"
+        class:list={[switchable && initialTab !== 'configurator' ? 'hidden' : '']}
+      >
+        <ConfiguratorComponent formId={`${formId}-configurator-form`} />
+      </div>
+    )}
+  </div>
+</div>
+
+{switchable && (
+  <script>
+    (function initHeroSwitcher() {
+      const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      document.querySelectorAll('[data-hero-switcher]').forEach((root) => {
+        const scope = root as HTMLElement;
+        const tabs = Array.from(scope.querySelectorAll<HTMLButtonElement>('[role="tab"]'));
+        const panels: Record<string, HTMLElement | null> = {
+          standard: scope.querySelector('[data-hero-panel="standard"]'),
+          configurator: scope.querySelector('[data-hero-panel="configurator"]'),
+        };
+        const thumb = scope.querySelector<HTMLElement>('[data-toggle-thumb]');
+        const tooltip = scope.querySelector<HTMLElement>('[data-hero-tooltip]');
+        let tooltipDismissed = false;
+
+        function activate(tab: 'standard' | 'configurator', focus = false): void {
+          for (const t of tabs) {
+            const selected = t.dataset.tab === tab;
+            t.setAttribute('aria-selected', selected ? 'true' : 'false');
+            t.classList.toggle('text-brand-dark', selected);
+            t.classList.toggle('text-white/80', !selected);
+            if (selected && focus) t.focus();
+          }
+          if (thumb && !prefersReduced) {
+            thumb.style.transform = tab === 'configurator' ? 'translateX(100%)' : 'translateX(0)';
+          } else if (thumb) {
+            thumb.style.transition = 'none';
+            thumb.style.transform = tab === 'configurator' ? 'translateX(100%)' : 'translateX(0)';
+          }
+          for (const key of ['standard', 'configurator'] as const) {
+            const panel = panels[key];
+            if (panel) panel.classList.toggle('hidden', key !== tab);
+          }
+          // Tooltip: verdwijnt na de eerste keer dat de configurator wordt geopend
+          if (tab === 'configurator' && tooltip && !tooltipDismissed) {
+            tooltipDismissed = true;
+            tooltip.classList.add('opacity-0', 'pointer-events-none');
+            setTimeout(() => tooltip.remove(), 400);
+          }
+        }
+
+        tabs.forEach((tab, idx) => {
+          tab.addEventListener('click', () => activate(tab.dataset.tab as 'standard' | 'configurator'));
+          tab.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+              e.preventDefault();
+              const next = tabs[(idx + 1) % tabs.length];
+              activate(next.dataset.tab as 'standard' | 'configurator', true);
+            }
+          });
+        });
+
+        if (tooltip) {
+          tooltip.addEventListener('click', () => activate('configurator'));
+        }
+      });
+    })();
+  </script>
+)}
+
+{showHeroTooltip && (
+  <style>
+    @media (prefers-reduced-motion: reduce) {
+      [data-hero-tooltip] { animation: none !important; }
+      [data-toggle-thumb] { transition: none !important; }
+    }
+  </style>
+)}

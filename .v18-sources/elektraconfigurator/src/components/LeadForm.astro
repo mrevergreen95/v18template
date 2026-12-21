@@ -1,0 +1,1394 @@
+---
+import { company, services } from '@/lib/data';
+import Icon from '@/components/Icon.astro';
+
+interface Props {
+  preselectedService?: string;
+  formId?: string;
+}
+
+const { preselectedService = '', formId = 'lead-form' } = Astro.props;
+
+const showPrices = company.showConfiguratorPrices !== false;
+const enableLaadpaal = company.enableLaadpaalFlow !== false;
+
+const gkSituaties = [
+  { name: 'Oude stoppenkast met ronde draaistoppen', sub: 'Smeltzekeringen vervangen door veilige moderne automaten', price: 0, badge: 'Veel gekozen' },
+  { name: 'Verouderde groepenkast met schakelaars', sub: 'Vernieuwen met 30mA aardlekbeveiliging & hoofdschakelaar', price: 0, badge: 'Basis' },
+  { name: 'Huidige kast uitbreiden / extra ruimte nodig', sub: 'Klaarmaken voor inductie, laadpaal, warmtepomp of PV', price: 0, badge: '' },
+  { name: 'Nieuwbouw, verbouwing of kast verplaatsen', sub: 'Volledig nieuwe groepenkast-opbouw op maat', price: 120, badge: '' },
+];
+const gkAansluitingen = [
+  { name: '3-Fase Groepenkast (3×230/400V Krachtstroom)', sub: 'Ideaal voor laadpaal, warmtepomp & zware inductie', basePrice: 895, badge: 'Meest gekozen', fase: '3F' },
+  { name: '1-Fase nu → Voorbereid op 3-Fase', sub: 'Werkt direct op huidige 1-fase en klaar voor netbeheerder-verzwaring', basePrice: 865, badge: 'Aanrader', fase: '1F3F' },
+  { name: '1-Fase Groepenkast (230V Standaard)', sub: 'Geschikt voor appartement of regulier stroomverbruik', basePrice: 695, badge: 'Basis', fase: '1F' },
+  { name: 'Twijfel — controleer gratis via mijn foto', sub: 'Onze elektricien leest uw kWh-meter af op basis van uw foto', basePrice: 845, badge: 'Gratis check', fase: '3F' },
+];
+const gkGroepen = [
+  { name: '4 – 6 groepen — Appartement / kleine woning', sub: 'Inclusief 2× 30mA aardlekschakelaar & hoofdschakelaar', add: 0, count: 6, als: 2, badge: 'Basis' },
+  { name: '7 – 8 groepen — Gemiddelde gezinswoning', sub: 'Inclusief 2× 30mA aardlekschakelaar & hoofdschakelaar', add: 125, count: 8, als: 2, badge: 'Meest gekozen' },
+  { name: '10 – 12 groepen — Ruime woning / uitbouw', sub: 'Inclusief 3× 30mA aardlekschakelaar & hoofdschakelaar', add: 275, count: 12, als: 3, badge: '' },
+  { name: '14 – 16+ groepen — Grote woning (Dubbele kast)', sub: 'Inclusief 4× 30mA aardlekschakelaar in brede 48-module kast', add: 495, count: 16, als: 4, badge: '48 Modules' },
+];
+const gkZwaar = [
+  { name: 'Inductiekookplaat / Elektrisch koken', sub: 'Eigen kookgroep (2×16A) of 3-fase krachtgroep', price: 115, tag: 'KOOK' },
+  { name: 'Laadpaal voorbereiding in meterkast', sub: 'Eigen beveiligde 3-fase laadgroep / aardlekautomaat', price: 165, tag: 'EV' },
+  { name: 'Zonnepanelen (PV-groep)', sub: 'Aparte aardlekautomaat voor omvormer', price: 135, tag: 'PV' },
+  { name: 'Warmtepomp of Airconditioning', sub: 'Eigen beveiligde voedingsgroep', price: 135, tag: 'WP' },
+  { name: 'Thuisbatterij voorbereiding', sub: 'Aparte beveiligde groep voor energieopslag', price: 145, tag: 'BAT' },
+  { name: 'Extra vrije reservegroep(en)', sub: 'Direct extra vrije automaten op de rail', price: 65, tag: 'RES' },
+];
+const gkExtras = [
+  { name: 'Overspanningsbeveiliging (SPD bliksem- & piekmodule)', price: 165 },
+  { name: 'Dubbel stopcontact op DIN-rail (voor modem / glasvezel)', price: 65 },
+  { name: 'Geïntegreerde deurbel-trafo op DIN-rail', price: 55 },
+  { name: 'Perilex stopcontact + kabel naar keuken aanleggen', price: 225 },
+  { name: 'Aarding doormeten / aardpen + NEN 1010 meetrapport', price: 145 },
+];
+const lpOpties = [
+  { name: 'Slim Thuis-laadstation incl. montage (11 / 22 kW)', sub: 'Compleet geleverd & aangesloten met slimme app-sturing', basePrice: 1495, badge: 'Meest gekozen' },
+  { name: 'Zakelijk / Lease laadstation met verrekening', sub: 'MID-gekeurde kWh-meter & laadpas voor automatische vergoeding', basePrice: 1695, badge: 'Zakelijk & Lease' },
+  { name: 'Montage & aansluiting van mijn eigen laadpaal', sub: 'U heeft zelf al een laadstation; wij verzorgen kabel, groep & montage', basePrice: 695, badge: 'Montage-pakket' },
+];
+const lpMontage = [
+  { name: 'Wandmontage aan de gevel', sub: 'Strak tegen de woninggevel gemonteerd', price: 0, badge: 'Basis' },
+  { name: 'Op vrijstaande laadzuil in de oprit', sub: 'Stalen montagepaal inclusief betonnen fundatievoet', price: 295, badge: '' },
+];
+const lpKabeltypes = ['Met vaste laadkabel (5–7m)', 'Universeel Type 2 stopcontact (socket)'];
+const lpKleuren = [
+  { name: 'Mat Zwart', hex: '#181A1D' },
+  { name: 'Antracietgrijs', hex: '#383E42' },
+  { name: 'Zuiver Wit', hex: '#F4F6F8' },
+];
+const lpAfstanden = [
+  { name: 'Kort: tot 5 meter (direct door gevel / kruipruimte)', sub: 'Standaard doorvoer en YMVK-as voedingskabel inbegrepen', price: 0, meters: 'Tot 5 m', badge: 'Inbegrepen' },
+  { name: 'Gemiddeld: 5 tot 15 meter (langs gevel of onder oprit)', sub: 'Inclusief YMVK-as grondkabel, mantelbuis en netjes dichtstraten', price: 245, meters: '5 – 15 m', badge: 'Meest gekozen' },
+  { name: 'Lang: 15 tot 30+ meter (uitgebreid graaf- & straatwerk)', sub: 'Volledige grondkabel-aanleg tot achter op het perceel', price: 545, meters: '15 – 30+ m', badge: '' },
+];
+const lpMeterkasten = [
+  { name: 'Eigen 3-fase laadgroep in huidige meterkast', sub: '3-fase aardlekautomaat in uw bestaande geschikte kast', price: 0, badge: 'Inbegrepen' },
+  { name: 'Combi-deal: Direct complete groepenkast vernieuwen naar 3-fase', sub: 'Nieuwe A-merk 3-fase groepenkast + laadpaal in één dag geplaatst', price: 795, badge: 'Combi-voordeel' },
+  { name: 'Twijfel of kast geschikt is — beoordeel via foto', sub: 'Wij controleren gratis uw huidige meterkast', price: 0, badge: 'Gratis check' },
+];
+const lpExtrasOpties = [
+  { name: 'Dynamic Load Balancing op slimme P1-meter', sub: 'Stemt laadsnelheid slim af op kookplaat / warmtepomp', price: 175 },
+  { name: 'UTP-datakabel meeleggen vanuit meterkast', sub: 'Future-proof datakabel voor slimme sturing', price: 85 },
+  { name: 'RVS kabelhouder / wandbeugel voor laadstekker', sub: 'Netjes opgehangen stekker binnen handbereik', price: 65 },
+];
+const uitvoertermijnen = ['Zo snel mogelijk', 'Binnen 1 – 3 mnd', 'Binnen 3 – 6 mnd', 'Oriënterend'];
+---
+
+<div class="lead-form-card relative z-10 w-full max-w-full min-w-0 bg-white rounded-2xl shadow-[0_18px_45px_rgba(15,23,42,0.14)] border border-slate-300 overflow-hidden" id={formId} data-leadform data-preselected={preselectedService}>
+  <div class="h-1.5 bg-gray-100">
+    <div id="lf-progress" class="h-full transition-all duration-500 ease-out bg-brand-primary" style="width: 8%;"></div>
+  </div>
+
+  <div class="min-w-0 p-4 sm:p-7">
+    <div class="flex items-center justify-between mb-4" id="lf-progress-header">
+      <span class="text-xs text-gray-500 font-semibold" id="lf-step-label">Start</span>
+      <span class="text-xs font-bold text-brand-primary" id="lf-progress-pct">8%</span>
+    </div>
+
+    <div data-studio-stage class="hidden mb-4 rounded-xl border border-slate-300 bg-slate-900 overflow-hidden relative shadow-sm">
+      <div class="bg-slate-900 text-white px-3.5 py-2 flex flex-wrap items-center justify-between gap-2 border-b border-white/10 min-w-0">
+        <span class="min-w-0 flex-1 flex items-center gap-1.5 overflow-hidden">
+          <span data-studio-title class="text-xs font-extrabold whitespace-nowrap shrink-0">Uw Groepenkast</span>
+          <span data-studio-live class="text-[10px] font-semibold bg-white/10 border border-white/15 px-2 py-0.5 rounded-full truncate min-w-0"></span>
+        </span>
+        <span class="flex items-center gap-1.5 shrink-0">
+          <span data-studio-price-label class={`hidden sm:inline text-[9px] font-bold uppercase tracking-wide text-slate-400 ${showPrices ? '' : '!hidden'}`}>Richtprijs</span>
+          <span data-studio-price class={`min-w-0 max-w-full overflow-hidden text-ellipsis text-xs font-extrabold text-emerald-400 tabular-nums whitespace-nowrap ${showPrices ? '' : 'hidden'}`}></span>
+        </span>
+      </div>
+
+      <div class="w-full aspect-[16/9] bg-slate-900 relative overflow-hidden select-none" data-studio-canvas></div>
+
+      <div class="bg-slate-50 border-t border-slate-200 px-3 py-1.5 flex items-center justify-between gap-2 flex-wrap min-w-0">
+        <div data-studio-gk-bar class="flex items-center justify-between gap-2 w-full min-w-0">
+          <span data-studio-gk-spec class="text-[10px] font-bold text-slate-700 truncate"></span>
+          <span class="text-[10px] font-bold text-emerald-700 bg-emerald-100 border border-emerald-200 px-1.5 py-0.5 rounded shrink-0">✓ KEMA-KEUR • NEN 1010 & Zegelrecht</span>
+        </div>
+
+        <div data-studio-lp-bar class="hidden flex items-center gap-1.5 min-w-0">
+          {lpKleuren.map((c) => (
+            <button type="button" data-quick-lp-color={c.name} aria-label={`Kies kleur ${c.name}`} title={c.name} class="w-4 h-4 rounded-full border border-gray-300 transition-all hover:scale-110 shrink-0 cursor-pointer" style={`background:${c.hex}`}></button>
+          ))}
+        </div>
+
+        <div data-studio-lp-toggle class="hidden flex items-center gap-1 shrink-0">
+          <span class="text-[10px] font-bold text-slate-400 mr-0.5">Gevel:</span>
+          <button type="button" data-lp-bg="rood" class="text-[10px] font-bold px-1.5 py-0.5 rounded border border-slate-300 bg-white text-slate-700 cursor-pointer transition-colors">Rood</button>
+          <button type="button" data-lp-bg="donker" class="text-[10px] font-bold px-1.5 py-0.5 rounded border border-slate-200 bg-transparent text-slate-500 cursor-pointer transition-colors">Donker</button>
+          <span data-studio-lb class="hidden sm:inline text-[10px] font-bold text-emerald-700 bg-emerald-100 border border-emerald-200 px-1.5 py-0.5 rounded ml-1.5">✓ Load Balancing Ready</span>
+        </div>
+
+        <span data-studio-spec class="hidden text-[10px] font-bold text-slate-600 truncate"></span>
+      </div>
+    </div>
+
+    <div id="lf-views" class="min-w-0 w-full">
+      <div data-step="0">
+        <h3 class="font-extrabold text-lg text-text-dark">Stel uw elektra-project samen</h3>
+        <p class="text-sm text-gray-500 mb-4">Kies uw onderdeel en bekijk direct uw opstelling op maat.</p>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-3">
+          <button type="button" data-start-flow="groepenkast" class="flex flex-col justify-between p-3 border-2 border-gray-200 bg-white rounded-xl text-left transition-all hover:border-brand-primary hover:bg-brand-tint group cursor-pointer">
+            <span class="w-full h-24 rounded-lg bg-slate-900 border border-slate-200 mb-2.5 relative flex items-center justify-center overflow-hidden">
+              <img src="/configurator/meterkast-bg-hout.webp" alt="Groepenkast samenstellen" width="560" height="315" class="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" loading="eager" />
+              <svg viewBox="0 0 240 120" class="relative z-10 w-full h-full" aria-hidden="true">
+                <rect x="62" y="18" width="116" height="86" rx="4" fill="#F4F6F8" stroke="#CBD5E1" stroke-width="1.6" />
+                <rect x="70" y="30" width="100" height="7" rx="1.5" fill="#94a3b8" />
+                <rect x="74" y="45" width="92" height="5" rx="1" fill="#0f172a" opacity="0.7" />
+                <rect x="74" y="52" width="92" height="5" rx="1" fill="#0f172a" opacity="0.7" />
+                <rect x="74" y="62" width="26" height="12" rx="2" fill="#1e40af" stroke="#1e3a8a" stroke-width="0.8" />
+                <rect x="104" y="62" width="26" height="12" rx="2" fill="#1e40af" stroke="#1e3a8a" stroke-width="0.8" />
+                <rect x="134" y="62" width="32" height="12" rx="2" fill="#DC2626" stroke="#991b1b" stroke-width="0.8" />
+                <rect x="74" y="78" width="92" height="14" rx="2" fill="#e2e8f0" stroke="#94a3b8" stroke-width="0.8" />
+                <text x="76" y="24" font-size="7" font-weight="800" fill="#334155" font-family="Inter,system-ui,sans-serif">GROEPENKAST</text>
+                <rect x="70" y="43" width="100" height="1.4" fill="#CBD5E1" />
+                <rect x="70" y="60" width="100" height="1.4" fill="#CBD5E1" />
+                <rect x="70" y="76" width="100" height="1.4" fill="#CBD5E1" />
+                <rect x="158" y="34" width="10" height="18" rx="1.5" fill="#DC2626" />
+                <rect x="160" y="36" width="6" height="8" rx="1" fill="#fca5a5" />
+              </svg>
+              <span class="absolute top-1.5 right-1.5 z-20 text-[10px] font-bold px-1.5 py-0.5 rounded bg-brand-primary text-white shadow-xs">2.5D Studio</span>
+            </span>
+            <span class="font-extrabold text-xs sm:text-sm text-text-dark block">Groepenkast samenstellen</span>
+            <span class="flex items-center gap-1.5 mt-1.5 flex-wrap">
+              <span class="text-[10px] text-gray-500 font-semibold">1- & 3-Fase • Kookgroep • NEN 1010</span>
+            </span>
+          </button>
+
+          {enableLaadpaal && <button type="button" data-start-flow="laadpaal" class="flex flex-col justify-between p-3 border-2 border-gray-200 bg-white rounded-xl text-left transition-all hover:border-brand-primary hover:bg-brand-tint group cursor-pointer">
+            <span class="w-full h-24 rounded-lg bg-slate-900 border border-slate-200 mb-2.5 relative flex items-center justify-center overflow-hidden">
+              <img src="/configurator/laadpaal-bg-rood.webp" alt="Laadpaal samenstellen" width="560" height="315" class="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" loading="eager" />
+              <svg viewBox="0 0 240 120" class="relative z-10 w-full h-full" aria-hidden="true">
+                <rect x="108" y="22" width="34" height="72" rx="7" fill="#1C1E22" stroke="#0f172a" stroke-width="1" />
+                <rect x="113" y="28" width="24" height="34" rx="3" fill="#101214" />
+                <circle cx="125" cy="45" r="8" fill="none" stroke="#10b981" stroke-width="2" opacity="0.9" />
+                <circle cx="125" cy="45" r="12" fill="none" stroke="#10b981" stroke-width="1" opacity="0.4" />
+                <rect x="116" y="68" width="18" height="16" rx="3" fill="#26282c" />
+                <path d="M142 40 q 14 4 12 22 q -2 16 10 20" fill="none" stroke="#0f172a" stroke-width="3.5" stroke-linecap="round" />
+                <path d="M142 40 q 14 4 12 22 q -2 16 10 20" fill="none" stroke="#3a3e44" stroke-width="2" stroke-linecap="round" />
+                <rect x="160" y="76" width="12" height="20" rx="4" fill="#1C1E22" transform="rotate(14 166 86)" />
+              </svg>
+              <span class="absolute top-1.5 right-1.5 z-20 text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-600 text-white shadow-xs">11 / 22 kW</span>
+            </span>
+            <span class="font-extrabold text-xs sm:text-sm text-text-dark block">Laadpaal & Meterkast</span>
+            <span class="flex items-center gap-1.5 mt-1.5 flex-wrap">
+              <span class="text-[10px] text-gray-500 font-semibold">Thuis, zakelijk & P1 load balancing</span>
+            </span>
+          </button>}
+        </div>
+
+        <button type="button" data-goto="snel_contact" class="w-full flex items-center gap-3.5 p-3.5 border-2 border-gray-200 bg-white rounded-xl text-left transition-all hover:border-brand-primary hover:bg-brand-tint group cursor-pointer">
+          <span class="w-10 h-10 rounded-lg bg-red-50 text-red-600 flex items-center justify-center shrink-0"><Icon name="bolt" class="w-5 h-5" /></span>
+          <span class="flex-1 min-w-0">
+            <span class="font-bold text-sm text-text-dark block">Stroomstoring, spoed of terugbelverzoek</span>
+            <span class="text-xs text-gray-500 block">Direct hulp bij uitvallende groepen of stuur een foto voor snel advies</span>
+          </span>
+          <Icon name="arrowRight" class="w-4 h-4 text-gray-400 group-hover:text-brand-primary" />
+        </button>
+      </div>
+
+      <div data-step="gk_1" class="hidden">
+        <h3 class="font-extrabold text-lg text-text-dark mb-1">Wat is de huidige situatie in uw meterkast?</h3>
+        <p class="text-sm text-gray-500 mb-3">Wij passen het advies hierop aan.</p>
+        <div class="space-y-1.5" data-auto-advance data-group="gk_situatie">
+          {gkSituaties.map((s) => (
+            <button type="button" data-gk-situatie={s.name} data-price={s.price} class="w-full flex items-center gap-2.5 p-2.5 border-2 border-gray-200 bg-white rounded-xl text-left transition-all hover:border-brand-primary hover:bg-brand-tint group cursor-pointer">
+              <span class="w-8 h-8 rounded-lg bg-brand-tint text-brand-primary flex items-center justify-center shrink-0"><Icon name="panel" class="w-5 h-5" /></span>
+              <span class="flex-1 min-w-0"><span class="block text-sm font-bold text-text-dark">{s.name}</span>{s.badge && <span class="inline-block text-[10px] font-bold px-1.5 py-0.5 rounded bg-brand-tint text-brand-primary-dark mt-1">{s.badge}</span>}<span class="block text-xs text-gray-500 mt-0.5">{s.sub}</span></span>
+              {showPrices && <span class="text-[10px] font-bold text-slate-500 bg-slate-100 border border-slate-200 px-1.5 py-0.5 rounded whitespace-nowrap">{s.price ? `+ € ${s.price.toLocaleString('nl-NL')}` : s.badge || 'Basis'}</span>}
+              <Icon name="arrowRight" class="w-4 h-4 text-gray-300 group-hover:text-brand-primary" />
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div data-step="gk_2" class="hidden">
+        <h3 class="font-extrabold text-lg text-text-dark mb-1">Welke aansluiting wenst u voor de nieuwe kast?</h3>
+        <p class="text-sm text-gray-500 mb-3">De hoofdschakelaar en fase-indeling passen direct live mee.</p>
+        <div class="space-y-1.5 mb-4" data-group="gk_aansluiting">
+          {gkAansluitingen.map((c) => (
+            <button type="button" data-gk-aansluiting={c.name} data-baseprice={c.basePrice} class="w-full flex items-center gap-2.5 p-2.5 border-2 border-gray-200 bg-white rounded-xl text-left transition-all hover:border-brand-primary hover:bg-brand-tint group cursor-pointer">
+              <span class="w-8 h-8 rounded-lg bg-brand-tint text-brand-primary flex items-center justify-center shrink-0"><Icon name="bolt" class="w-5 h-5" /></span>
+              <span class="flex-1 min-w-0"><span class="block text-sm font-bold text-text-dark">{c.name}</span>{c.badge && <span class="inline-block text-[10px] font-bold px-1.5 py-0.5 rounded bg-brand-tint text-brand-primary-dark mt-1">{c.badge}</span>}<span class="block text-xs text-gray-500 mt-0.5">{c.sub}</span></span>
+              {showPrices && <span class="text-[10px] font-bold text-slate-500 bg-slate-100 border border-slate-200 px-1.5 py-0.5 rounded whitespace-nowrap">vanaf € {c.basePrice.toLocaleString('nl-NL')}</span>}
+              <Icon name="arrowRight" class="w-4 h-4 text-gray-300 group-hover:text-brand-primary" />
+            </button>
+          ))}
+        </div>
+        <button type="button" data-next="gk_3" class="w-full bg-brand-primary hover:bg-brand-primary-dark text-white font-bold text-sm rounded-xl py-2.5 px-5 shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-2 cursor-pointer">Aansluiting bevestigen en verder <Icon name="arrowRight" class="w-4 h-4" /></button>
+      </div>
+
+      <div data-step="gk_3" class="hidden">
+        <h3 class="font-extrabold text-lg text-text-dark mb-1">Hoeveel standaard groepen voor licht & stopcontacten?</h3>
+        <p class="text-sm text-gray-500 mb-3">Aantal DIN-rail automaten groeit direct live mee op de tekening.</p>
+        <div class="space-y-1.5 mb-4" data-group="gk_groepen">
+          {gkGroepen.map((g) => (
+            <button type="button" data-gk-groepen={g.name} data-add={g.add} class="w-full flex items-center gap-2.5 p-2.5 border-2 border-gray-200 bg-white rounded-xl text-left transition-all hover:border-brand-primary hover:bg-brand-tint group cursor-pointer">
+              <span class="w-8 h-8 rounded-lg bg-brand-tint text-brand-primary flex items-center justify-center shrink-0"><Icon name="layers" class="w-5 h-5" /></span>
+              <span class="flex-1 min-w-0"><span class="block text-sm font-bold text-text-dark">{g.name}</span>{g.badge && <span class="inline-block text-[10px] font-bold px-1.5 py-0.5 rounded bg-brand-tint text-brand-primary-dark mt-1">{g.badge}</span>}<span class="block text-xs text-gray-500 mt-0.5">{g.sub}</span></span>
+              {showPrices && <span class="text-[10px] font-bold text-slate-500 bg-slate-100 border border-slate-200 px-1.5 py-0.5 rounded whitespace-nowrap">{g.add ? `+ € ${g.add.toLocaleString('nl-NL')}` : 'Basis'}</span>}
+              <Icon name="arrowRight" class="w-4 h-4 text-gray-300 group-hover:text-brand-primary" />
+            </button>
+          ))}
+        </div>
+        <button type="button" data-next="gk_4" class="w-full bg-brand-primary hover:bg-brand-primary-dark text-white font-bold text-sm rounded-xl py-2.5 px-5 shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-2 cursor-pointer">Aantal groepen bevestigen <Icon name="arrowRight" class="w-4 h-4" /></button>
+      </div>
+
+      <div data-step="gk_4" class="hidden">
+        <h3 class="font-extrabold text-lg text-text-dark mb-1">Grootverbruikers & toekomstplannen</h3>
+        <p class="text-sm text-gray-500 mb-3">Klik grootverbruikers aan om direct extra modules op de rail te tonen.</p>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 mb-3" data-group="gk_zwaar">
+          {gkZwaar.map((z) => (
+            <button type="button" data-gk-zwaar={z.name} data-price={z.price} class="flex items-center justify-between gap-2 p-2.5 border-2 border-gray-200 bg-white rounded-xl text-left transition-all hover:border-brand-primary cursor-pointer"><span class="min-w-0"><span class="text-xs font-bold text-text-dark block">{z.name}</span><span class="text-[10px] text-gray-500 block">{z.sub}</span>{showPrices && <span class="text-[10px] font-bold text-slate-500">+ € {z.price.toLocaleString('nl-NL')}</span>}</span><span data-chip-check class="hidden shrink-0 w-5 h-5 rounded-full bg-brand-primary text-white items-center justify-center"><Icon name="check" class="w-3 h-3" /></span></button>
+          ))}
+        </div>
+        <button type="button" data-next="gk_5" class="w-full bg-brand-primary hover:bg-brand-primary-dark text-white font-bold text-sm rounded-xl py-2.5 px-5 shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-2 cursor-pointer">Apparatuur bevestigen en verder <Icon name="arrowRight" class="w-4 h-4" /></button>
+      </div>
+
+      <div data-step="gk_5" class="hidden">
+        <h3 class="font-extrabold text-lg text-text-dark mb-1">Technische beveiliging & montage-opties</h3>
+        <p class="text-sm text-gray-500 mb-3">Klik opties aan om ze direct op de juiste plek in de kast te tonen.</p>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 mb-3" data-group="gk_extras">
+          {gkExtras.map((e) => (
+            <button type="button" data-gk-extra={e.name} data-price={e.price} class="flex items-center justify-between gap-2 p-2.5 border-2 border-gray-200 bg-white rounded-xl text-left transition-all hover:border-brand-primary cursor-pointer"><span class="min-w-0"><span class="text-xs font-bold text-text-dark block">{e.name}</span>{showPrices && <span class="text-[10px] font-bold text-slate-500">+ € {e.price.toLocaleString('nl-NL')}</span>}</span><span data-chip-check class="hidden shrink-0 w-5 h-5 rounded-full bg-brand-primary text-white items-center justify-center"><Icon name="check" class="w-3 h-3" /></span></button>
+          ))}
+        </div>
+        <button type="button" data-final="groepenkast" class="w-full bg-brand-primary hover:bg-brand-primary-dark text-white font-bold text-sm rounded-xl py-2.5 px-5 shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-2 cursor-pointer">Samenstelling afronden <Icon name="arrowRight" class="w-4 h-4" /></button>
+        <button type="button" data-gk-standaard class="mt-2.5 w-full text-xs font-bold text-gray-500 hover:text-brand-primary underline transition-colors cursor-pointer">Verder met standaard NEN 1010 basisuitvoering</button>
+      </div>
+
+      <div data-step="lp_1" class="hidden">
+        <h3 class="font-extrabold text-lg text-text-dark mb-1">Welke laadoplossing past bij uw situatie?</h3>
+        <p class="text-sm text-gray-500 mb-3">De laadpaal en het LED-statuslampje verschijnen direct in de gevel.</p>
+        <div class="space-y-1.5" data-auto-advance data-group="lp_optie">
+          {lpOpties.map((o) => (
+            <button type="button" data-lp-optie={o.name} data-baseprice={o.basePrice} class="w-full flex items-center gap-2.5 p-2.5 border-2 border-gray-200 bg-white rounded-xl text-left transition-all hover:border-brand-primary hover:bg-brand-tint group cursor-pointer">
+              <span class="w-8 h-8 rounded-lg bg-brand-tint text-brand-primary flex items-center justify-center shrink-0"><Icon name="evCharger" class="w-5 h-5" /></span>
+              <span class="flex-1 min-w-0"><span class="block text-sm font-bold text-text-dark">{o.name}</span>{o.badge && <span class="inline-block text-[10px] font-bold px-1.5 py-0.5 rounded bg-brand-tint text-brand-primary-dark mt-1">{o.badge}</span>}<span class="block text-xs text-gray-500 mt-0.5">{o.sub}</span></span>
+              {showPrices && <span class="text-[10px] font-bold text-slate-500 bg-slate-100 border border-slate-200 px-1.5 py-0.5 rounded whitespace-nowrap">vanaf € {o.basePrice.toLocaleString('nl-NL')}</span>}
+              <Icon name="arrowRight" class="w-4 h-4 text-gray-300 group-hover:text-brand-primary" />
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div data-step="lp_2" class="hidden">
+        <h3 class="font-extrabold text-lg text-text-dark mb-1">Montageplek, kabelaansluiting & kleur</h3>
+        <p class="text-sm text-gray-500 mb-3">Muurbeugel of zuil: de montage en het bouwwerk volgen direct live mee.</p>
+        <p class="text-xs font-bold uppercase tracking-wider text-gray-500 mb-2">Montage</p>
+        <div class="space-y-1.5 mb-3" data-group="lp_montage">
+          {lpMontage.map((m) => (
+            <button type="button" data-lp-montage={m.name} data-price={m.price} class="w-full flex items-center gap-2.5 p-2.5 border-2 border-gray-200 bg-white rounded-xl text-left transition-all hover:border-brand-primary hover:bg-brand-tint group cursor-pointer">
+              <span class="w-8 h-8 rounded-lg bg-brand-tint text-brand-primary flex items-center justify-center shrink-0"><Icon name="evCharger" class="w-5 h-5" /></span>
+              <span class="flex-1 min-w-0"><span class="block text-sm font-bold text-text-dark">{m.name}</span>{m.badge && <span class="inline-block text-[10px] font-bold px-1.5 py-0.5 rounded bg-brand-tint text-brand-primary-dark mt-1">{m.badge}</span>}<span class="block text-xs text-gray-500 mt-0.5">{m.sub}</span></span>
+              {showPrices && <span class="text-[10px] font-bold text-slate-500 bg-slate-100 border border-slate-200 px-1.5 py-0.5 rounded whitespace-nowrap">{m.price ? `+ € ${m.price.toLocaleString('nl-NL')}` : 'Basis'}</span>}
+            </button>
+          ))}
+        </div>
+        <p class="text-xs font-bold uppercase tracking-wider text-gray-500 mb-2">Kabelaansluiting</p>
+        <div class="grid grid-cols-2 gap-1.5 mb-2" data-group="lp_kabeltype">
+          {lpKabeltypes.map((k) => (
+            <button type="button" data-lp-kabeltype={k} class="p-2.5 border-2 border-gray-200 bg-white rounded-xl text-[11px] font-bold text-text-dark transition-all hover:border-brand-primary group cursor-pointer">{k}</button>
+          ))}
+        </div>
+        <p class="text-xs font-bold uppercase tracking-wider text-gray-500 mb-2">Kleur laadstation</p>
+        <div class="grid grid-cols-3 gap-1.5 mb-3" data-group="lp_kleur">
+          {lpKleuren.map((c) => (
+            <button type="button" data-lp-kleur={c.name} class="p-2.5 border-2 border-gray-200 bg-white rounded-xl text-left transition-all hover:border-brand-primary group cursor-pointer">
+              <span class="flex items-center gap-2"><span class="w-5 h-5 rounded-full border border-gray-300 shrink-0" style={`background:${c.hex}`}></span><span class="block text-[10px] font-extrabold text-text-dark leading-tight">{c.name}</span></span>
+            </button>
+          ))}
+        </div>
+        <button type="button" data-next="lp_3" class="w-full bg-brand-primary hover:bg-brand-primary-dark text-white font-bold text-sm rounded-xl py-2.5 px-5 shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-2 cursor-pointer">Uitvoering bevestigen en verder <Icon name="arrowRight" class="w-4 h-4" /></button>
+      </div>
+
+      <div data-step="lp_3" class="hidden">
+        <h3 class="font-extrabold text-lg text-text-dark mb-1">Afstand & kabelroute vanaf uw meterkast</h3>
+        <p class="text-sm text-gray-500 mb-3">De route van meterkast naar laadpaal wordt direct live getekend.</p>
+        <div class="space-y-1.5 mb-4" data-group="lp_afstand">
+          {lpAfstanden.map((a) => (
+            <button type="button" data-lp-afstand={a.name} data-price={a.price} class="w-full flex items-center gap-2.5 p-2.5 border-2 border-gray-200 bg-white rounded-xl text-left transition-all hover:border-brand-primary hover:bg-brand-tint group cursor-pointer">
+              <span class="w-8 h-8 rounded-lg bg-brand-tint text-brand-primary flex items-center justify-center shrink-0"><Icon name="layers" class="w-5 h-5" /></span>
+              <span class="flex-1 min-w-0"><span class="block text-sm font-bold text-text-dark">{a.name}</span>{a.badge && <span class="inline-block text-[10px] font-bold px-1.5 py-0.5 rounded bg-brand-tint text-brand-primary-dark mt-1">{a.badge}</span>}<span class="block text-xs text-gray-500 mt-0.5">{a.sub}</span></span>
+              {showPrices && <span class="text-[10px] font-bold text-slate-500 bg-slate-100 border border-slate-200 px-1.5 py-0.5 rounded whitespace-nowrap">{a.price ? `+ € ${a.price.toLocaleString('nl-NL')}` : 'Inbegrepen'}</span>}
+              <Icon name="arrowRight" class="w-4 h-4 text-gray-300 group-hover:text-brand-primary" />
+            </button>
+          ))}
+        </div>
+        <button type="button" data-next="lp_4" class="w-full bg-brand-primary hover:bg-brand-primary-dark text-white font-bold text-sm rounded-xl py-2.5 px-5 shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-2 cursor-pointer">Kabelroute bevestigen en verder <Icon name="arrowRight" class="w-4 h-4" /></button>
+      </div>
+
+      <div data-step="lp_4" class="hidden">
+        <h3 class="font-extrabold text-lg text-text-dark mb-1">Meterkast-aansluiting & Dynamic Load Balancing</h3>
+        <p class="text-sm text-gray-500 mb-3">Kies hoe wij de laadpaal aansluiten op uw meterkast.</p>
+        <p class="text-xs font-bold uppercase tracking-wider text-gray-500 mb-2">Meterkast-aansluiting</p>
+        <div class="space-y-1.5 mb-3" data-group="lp_meterkast">
+          {lpMeterkasten.map((m) => (
+            <button type="button" data-lp-meterkast={m.name} data-price={m.price} class="w-full flex items-center gap-2.5 p-2.5 border-2 border-gray-200 bg-white rounded-xl text-left transition-all hover:border-brand-primary hover:bg-brand-tint group cursor-pointer">
+              <span class="w-8 h-8 rounded-lg bg-brand-tint text-brand-primary flex items-center justify-center shrink-0"><Icon name="panel" class="w-5 h-5" /></span>
+              <span class="flex-1 min-w-0"><span class="block text-sm font-bold text-text-dark">{m.name}</span>{m.badge && <span class="inline-block text-[10px] font-bold px-1.5 py-0.5 rounded bg-brand-tint text-brand-primary-dark mt-1">{m.badge}</span>}<span class="block text-xs text-gray-500 mt-0.5">{m.sub}</span></span>
+              {showPrices && <span class="text-[10px] font-bold text-slate-500 bg-slate-100 border border-slate-200 px-1.5 py-0.5 rounded whitespace-nowrap">{m.price ? `+ € ${m.price.toLocaleString('nl-NL')}` : m.badge}</span>}
+            </button>
+          ))}
+        </div>
+        <p class="text-xs font-bold uppercase tracking-wider text-gray-500 mb-2">Slimme extra's</p>
+        <div class="grid grid-cols-1 gap-1.5 mb-3" data-group="lp_extra">
+          {lpExtrasOpties.map((e) => (
+            <button type="button" data-lp-extra={e.name} data-price={e.price} class="flex items-center justify-between gap-2 p-2.5 border-2 border-gray-200 bg-white rounded-xl text-left transition-all hover:border-brand-primary cursor-pointer"><span class="min-w-0"><span class="text-xs font-bold text-text-dark block">{e.name}</span><span class="text-[10px] text-gray-500 block">{e.sub}</span>{showPrices && <span class="text-[10px] font-bold text-slate-500">+ € {e.price.toLocaleString('nl-NL')}</span>}</span><span data-chip-check class="hidden shrink-0 w-5 h-5 rounded-full bg-brand-primary text-white items-center justify-center"><Icon name="check" class="w-3 h-3" /></span></button>
+          ))}
+        </div>
+        <button type="button" data-final="laadpaal" class="w-full bg-brand-primary hover:bg-brand-primary-dark text-white font-bold text-sm rounded-xl py-2.5 px-5 shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-2 cursor-pointer">Samenstelling afronden <Icon name="arrowRight" class="w-4 h-4" /></button>
+      </div>
+
+      <div data-step="contact" class="hidden">
+        <div data-config-summary class="hidden bg-brand-tint/60 border border-brand-primary/20 rounded-xl p-3.5 mb-4">
+          <div class="flex items-start gap-3">
+            <div data-config-preview class="w-28 aspect-[16/9] rounded-lg overflow-hidden bg-slate-900 border border-slate-300 shrink-0 shadow-xs"></div>
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center justify-between gap-2">
+                <p class="text-[10px] font-bold uppercase tracking-wide text-brand-primary">Uw samengestelde specificatie</p>
+                <button type="button" data-wijzig class="shrink-0 text-xs font-bold text-brand-primary underline cursor-pointer">Wijzig</button>
+              </div>
+              <p data-config-summary-text class="text-xs text-text-dark leading-relaxed mt-0.5"></p>
+            </div>
+          </div>
+          <div data-config-chips class="flex flex-wrap gap-1.5 mt-2.5"></div>
+          <div data-config-richtprijs class="hidden mt-2.5 p-2.5 rounded-lg bg-white border border-emerald-200 text-center">
+            <p class="text-[9px] font-bold uppercase tracking-wider text-slate-500">Richtprijs incl. btw</p>
+            <p data-config-richtprijs-waarde class="text-sm font-extrabold text-emerald-700 tabular-nums"></p>
+          </div>
+        </div>
+        <h3 class="font-extrabold text-lg text-text-dark mb-1">Gewenste uitvoertermijn</h3>
+        <p class="text-sm text-gray-500 mb-2.5">Wanneer wilt u het project in planning hebben?</p>
+        <div class="grid grid-cols-2 gap-2 mb-4" data-group="uitvoertermijn">
+          {uitvoertermijnen.map((t) => (
+            <button type="button" data-termijn={t} class="p-2.5 border-2 border-gray-200 bg-white rounded-xl text-xs font-bold text-text-dark transition-all hover:border-brand-primary group">
+              {t}
+            </button>
+          ))}
+        </div>
+        <h3 class="font-extrabold text-lg text-text-dark mb-1">Waar mogen wij de offerte heen sturen?</h3>
+        <p class="text-sm text-gray-500 mb-3">Wij nemen zo snel mogelijk contact met u op.</p>
+
+        <div class="flex items-center gap-2 mb-2.5"><span class="w-5 h-5 rounded-full bg-brand-primary text-white text-[11px] font-bold flex items-center justify-center" data-block-badge="1">1</span><span class="text-xs font-bold uppercase tracking-wider text-gray-500">Uw contactgegevens</span></div>
+        <div class="grid grid-cols-2 gap-2.5"><div class="lf-field"><input placeholder=" " class="lf-input" type="text" name="voornaam" autocomplete="given-name" required /><label class="lf-label">Voornaam</label></div><div class="lf-field"><input placeholder=" " class="lf-input" type="text" name="achternaam" autocomplete="family-name" required /><label class="lf-label">Achternaam</label></div></div>
+        <div class="mt-2.5 lf-field"><input placeholder=" " class="lf-input" type="tel" name="telefoonnummer" autocomplete="tel" required /><label class="lf-label">Telefoonnummer</label></div>
+        <div class="mt-2.5 lf-field"><input placeholder=" " class="lf-input" type="email" name="emailadres" autocomplete="email" required /><label class="lf-label">E-mailadres</label></div>
+
+        <div id="lf-block-2" class="lf-collapse"><div class="lf-collapse-inner"><div class="pt-3.5 mt-3.5 border-t border-gray-100"><div class="flex items-center gap-2 mb-2.5"><span class="w-5 h-5 rounded-full bg-brand-primary text-white text-[11px] font-bold flex items-center justify-center" data-block-badge="2">2</span><span class="text-xs font-bold uppercase tracking-wider text-gray-500">Locatie van de aanvraag</span></div><div class="lf-field"><input placeholder=" " class="lf-input" type="text" name="adres" autocomplete="street-address" required /><label class="lf-label">Straat + huisnummer</label></div><div class="grid grid-cols-2 gap-2.5 mt-2.5"><div class="lf-field"><input placeholder=" " class="lf-input" type="text" name="postcode" autocomplete="postal-code" required /><label class="lf-label">Postcode</label></div><div class="lf-field"><input placeholder=" " class="lf-input" type="text" name="woonplaats" autocomplete="address-level2" required /><label class="lf-label">Woonplaats</label></div></div></div></div></div>
+
+        <div id="lf-block-3" class="lf-collapse"><div class="lf-collapse-inner"><div class="pt-3.5 mt-3.5 border-t border-gray-100"><div class="flex items-center gap-2 mb-2.5"><span class="w-5 h-5 rounded-full bg-brand-primary text-white text-[11px] font-bold flex items-center justify-center" data-block-badge="3">3</span><span class="text-xs font-bold uppercase tracking-wider text-gray-500">Toelichting & foto (optioneel)</span></div><div class="lf-field"><textarea placeholder=" " class="lf-input" name="omschrijving" rows="3"></textarea><label class="lf-label">Korte omschrijving van de situatie (optioneel)</label></div><label for="lf-foto" class="mt-2.5 flex items-center gap-3 p-3.5 border-2 border-dashed border-gray-200 rounded-xl cursor-pointer hover:border-brand-primary hover:bg-brand-tint/50 transition-all"><span class="w-8 h-8 rounded-lg bg-brand-tint text-brand-primary flex items-center justify-center shrink-0"><Icon name="upload" class="w-5 h-5" /></span><span class="text-xs font-semibold text-gray-600">Foto van uw geopende meterkast / slimme meter (aanrader voor directe offerte)</span></label><input type="file" id="lf-foto" accept="image/*" class="hidden" /><div id="lf-foto-preview" class="hidden mt-2.5 flex items-center gap-2.5 p-2.5 bg-gray-50 rounded-xl border border-gray-100"></div><div style="position: absolute; left: -9999px; top: -9999px; width: 0; height: 0; opacity: 0; visibility: hidden; overflow: hidden;" aria-hidden="true" tabindex="-1"><label for="fax_number">Laat dit veld open</label><input type="text" id="fax_number" name="fax_number" value="" tabindex="-1" autocomplete="off" data-lpignore="true" data-1p-ignore="true" data-form-type="other" /></div><label class="flex items-start gap-2.5 mt-3.5 cursor-pointer"><input type="checkbox" id="lf-privacy" required class="mt-0.5 w-4 h-4 rounded border-gray-300 text-brand-primary focus:ring-brand-primary" /><span class="text-xs text-gray-500 leading-relaxed">Ik ga akkoord met de <span class="text-brand-primary font-semibold">privacyverklaring</span></span></label><button type="submit" class="mt-4 w-full bg-brand-primary hover:bg-brand-primary-dark text-white font-bold text-sm rounded-xl py-2.5 px-5 shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-2"><Icon name="send" class="w-4 h-4" />Aanvraag versturen</button><p id="lf-error" class="hidden mt-3 text-xs font-semibold text-red-600 bg-red-50 border border-red-100 rounded-lg p-3"></p></div></div></div>
+      </div>
+
+      <div data-step="snel_contact" class="hidden">
+        <h3 class="font-extrabold text-lg text-text-dark mb-1">Wij bellen u terug</h3><p class="text-sm text-gray-500 mb-3">Laat uw gegevens achter en wij bellen u zo snel mogelijk.</p>
+        <div class="lf-field"><input placeholder=" " class="lf-input" type="text" name="sc_voornaam" autocomplete="given-name" required /><label class="lf-label">Voornaam</label></div><div class="mt-2.5 lf-field"><input placeholder=" " class="lf-input" type="tel" name="sc_telefoon" autocomplete="tel" required /><label class="lf-label">Telefoonnummer</label></div><div class="mt-2.5 lf-field"><input placeholder=" " class="lf-input" type="email" name="sc_email" autocomplete="email" /><label class="lf-label">E-mailadres (optioneel)</label></div><div class="mt-2.5 lf-field"><textarea placeholder=" " class="lf-input" name="sc_omschrijving" rows="2"></textarea><label class="lf-label">Waar mag het over gaan? (optioneel)</label></div>
+        <div style="position: absolute; left: -9999px; top: -9999px; width: 0; height: 0; opacity: 0; pointer-events: none; overflow: hidden;" aria-hidden="true" tabindex="-1"><label for="fax_number_sc">Laat dit veld leeg</label><input type="text" id="fax_number_sc" name="fax_number" value="" tabindex="-1" autocomplete="off" data-lpignore="true" data-1p-ignore="true" data-form-type="other" /></div><label class="flex items-start gap-2.5 mt-3.5 cursor-pointer"><input type="checkbox" id="lf-privacy-sc" required class="mt-0.5 w-4 h-4 rounded border-gray-300 text-brand-primary focus:ring-brand-primary" /><span class="text-xs text-gray-500 leading-relaxed">Ik ga akkoord met de <span class="text-brand-primary font-semibold">privacyverklaring</span></span></label><button type="submit" class="mt-4 w-full bg-brand-primary hover:bg-brand-primary-dark text-white font-bold text-sm rounded-xl py-2.5 px-5 shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-2"><Icon name="phone" class="w-4 h-4" />Bel mij terug</button><p id="lf-error-sc" class="hidden mt-3 text-xs font-semibold text-red-600 bg-red-50 border border-red-100 rounded-lg p-3"></p>
+      </div>
+
+      <div data-step="success" class="hidden text-center py-4"><div class="w-16 h-16 rounded-full bg-green-100 text-green-600 flex items-center justify-center mx-auto mb-4"><Icon name="check" class="w-8 h-8" /></div><h3 class="font-extrabold text-xl text-text-dark">Bedankt voor uw aanvraag!</h3><p class="text-sm text-gray-500 mt-2 mb-6">Wij hebben uw gegevens goed ontvangen en nemen zo snel mogelijk contact met u op.</p><p id="lf-fallback-note" class="hidden text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-lg p-3 mb-4">Uw foto was te groot om mee te sturen. U kunt deze alsnog delen via WhatsApp of per e-mail.</p><button type="button" id="lf-whatsapp-confirm" data-wa-direct="true" class="w-full bg-[#25D366] hover:bg-[#1fb857] text-white font-bold text-sm rounded-xl py-3.5 px-4 shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-2 mb-3"><Icon name="whatsapp" class="w-5 h-5" />Bevestig via WhatsApp</button><div class="grid grid-cols-2 gap-3"><button type="button" onclick={`window.location.href='${company.phoneLink}'`} class="bg-brand-primary hover:bg-brand-primary-dark text-white font-bold text-sm rounded-xl py-3 px-4 flex items-center justify-center gap-2 transition-all"><Icon name="phone" class="w-4 h-4" />Bel direct</button><button type="button" id="lf-reset-form" class="bg-gray-100 hover:bg-gray-200 text-text-dark font-bold text-sm rounded-xl py-3 px-4 flex items-center justify-center gap-2 transition-all"><Icon name="refresh" class="w-4 h-4" />Nieuwe aanvraag</button></div></div>
+    </div>
+
+    <div class="mt-5 pt-4 border-t border-gray-100" id="lf-back-row">
+      <button type="button" id="lf-back" class="hidden w-full items-center justify-center gap-1.5 text-sm font-bold text-gray-500 hover:text-brand-primary transition-colors cursor-pointer">
+        <Icon name="chevronLeft" class="w-4 h-4" />
+        Terug naar vorige stap
+      </button>
+    </div>
+
+    <div class="flex gap-3 mt-3 pt-4 border-t border-gray-100" id="lf-footer"><button type="button" class="btn-whatsapp flex-1 bg-[#25D366] hover:bg-[#1fb857] text-white font-bold text-sm rounded-xl py-2.5 flex items-center justify-center gap-2 transition-colors"><Icon name="whatsapp" class="w-4 h-4" />WhatsApp</button><button type="button" onclick={`window.location.href='${company.phoneLink}'`} class="flex-1 bg-brand-primary hover:bg-brand-primary-dark text-white font-bold text-sm rounded-xl py-2.5 flex items-center justify-center gap-2 transition-colors"><Icon name="phone" class="w-4 h-4" />Bellen</button></div>
+  </div>
+</div>
+
+<script>
+  import { company, services } from '@/lib/data';
+
+  (function initLeadForms() {
+    document.querySelectorAll('[data-leadform]').forEach((el, idx) => initWidget(el, idx));
+
+    function initWidget(scope: Element, widgetIdx: number) {
+      const uid = `cfg${widgetIdx}`;
+      const q = <T extends Element>(selector: string): T => scope.querySelector(selector) as T;
+      const qa = (selector: string): NodeListOf<Element> => scope.querySelectorAll(selector);
+      const preselectedService = (scope as HTMLElement).dataset.preselected || '';
+      const showPrices = company.showConfiguratorPrices !== false;
+      const enableLaadpaal = company.enableLaadpaalFlow !== false;
+
+      const state = {
+        step: '0', flow: 'standaard', service: '', serviceSlug: '',
+        voornaam: '', achternaam: '', telefoonnummer: '', emailadres: '', adres: '', postcode: '', woonplaats: '', omschrijving: '', fax_number: '',
+        sc_voornaam: '', sc_telefoon: '', sc_email: '', sc_omschrijving: '',
+        vraag1_tekst: '', vraag1_antwoord: '', vraag2_tekst: '', vraag2_antwoord: '', vraag3_tekst: '', vraag3_antwoord: '',
+        uitvoertermijn: '',
+      };
+      const gk = {
+        situatie: '',
+        aansluiting: '3-Fase Groepenkast (3×230/400V Krachtstroom)',
+        fase: '3F' as '3F' | '1F3F' | '1F',
+        groepen: '7 – 8 groepen — Gemiddelde gezinswoning',
+        groepenCount: 8,
+        als: 2,
+        zwaar: ['Inductiekookplaat / Elektrisch koken'] as string[],
+        extras: [] as string[],
+      };
+      const lp = {
+        optie: 'Slim Thuis-laadstation incl. montage (11 / 22 kW)',
+        montage: 'Wandmontage aan de gevel',
+        kabeltype: 'Met vaste laadkabel (5–7m)',
+        kleur: 'Mat Zwart',
+        afstand: 'Gemiddeld: 5 tot 15 meter (langs gevel of onder oprit)',
+        meters: '5 – 15 m',
+        meterkast: 'Eigen 3-fase laadgroep in huidige meterkast',
+        extra: ['Dynamic Load Balancing op slimme P1-meter'] as string[],
+        gevelBg: 'rood' as 'rood' | 'donker',
+      };
+
+      let compressedPhotoBase64: string | null = null;
+      let selectedFileName = '';
+      let lastSubmittedPayload: any = null;
+      let block2Unlocked = false;
+      let block3Unlocked = false;
+      let lastConfigStep = '';
+
+      const GK_SITUATIE: Record<string, number> = {
+        'Oude stoppenkast met ronde draaistoppen': 0,
+        'Verouderde groepenkast met schakelaars': 0,
+        'Huidige kast uitbreiden / extra ruimte nodig': 0,
+        'Nieuwbouw, verbouwing of kast verplaatsen': 120,
+      };
+      const GK_AANSLUITING: Record<string, { base: number; fase: '3F' | '1F3F' | '1F' }> = {
+        '3-Fase Groepenkast (3×230/400V Krachtstroom)': { base: 895, fase: '3F' },
+        '1-Fase nu → Voorbereid op 3-Fase': { base: 865, fase: '1F3F' },
+        '1-Fase Groepenkast (230V Standaard)': { base: 695, fase: '1F' },
+        'Twijfel — controleer gratis via mijn foto': { base: 845, fase: '3F' },
+      };
+      const GK_GROEPEN: Record<string, { add: number; count: number; als: number }> = {
+        '4 – 6 groepen — Appartement / kleine woning': { add: 0, count: 6, als: 2 },
+        '7 – 8 groepen — Gemiddelde gezinswoning': { add: 125, count: 8, als: 2 },
+        '10 – 12 groepen — Ruime woning / uitbouw': { add: 275, count: 12, als: 3 },
+        '14 – 16+ groepen — Grote woning (Dubbele kast)': { add: 495, count: 16, als: 4 },
+      };
+      const GK_ZWAAR: Record<string, { price: number; tag: string }> = {
+        'Inductiekookplaat / Elektrisch koken': { price: 115, tag: 'KOOK' },
+        'Laadpaal voorbereiding in meterkast': { price: 165, tag: 'EV' },
+        'Zonnepanelen (PV-groep)': { price: 135, tag: 'PV' },
+        'Warmtepomp of Airconditioning': { price: 135, tag: 'WP' },
+        'Thuisbatterij voorbereiding': { price: 145, tag: 'BAT' },
+        'Extra vrije reservegroep(en)': { price: 65, tag: 'RES' },
+      };
+      const GK_MERK_NEUTRAL = { shell: '#F4F6F8', frame: '#CBD5E1', accent: '#1E40AF' };
+      const GK_EXTRAS: Record<string, number> = {
+        'Overspanningsbeveiliging (SPD bliksem- & piekmodule)': 165,
+        'Dubbel stopcontact op DIN-rail (voor modem / glasvezel)': 65,
+        'Geïntegreerde deurbel-trafo op DIN-rail': 55,
+        'Perilex stopcontact + kabel naar keuken aanleggen': 225,
+        'Aarding doormeten / aardpen + NEN 1010 meetrapport': 145,
+      };
+
+      const LP_OPTIE: Record<string, number> = {
+        'Slim Thuis-laadstation incl. montage (11 / 22 kW)': 1495,
+        'Zakelijk / Lease laadstation met verrekening': 1695,
+        'Montage & aansluiting van mijn eigen laadpaal': 695,
+      };
+      const LP_MONTAGE: Record<string, number> = {
+        'Wandmontage aan de gevel': 0,
+        'Op vrijstaande laadzuil in de oprit': 295,
+      };
+      const LP_KABELTYPE: Record<string, number> = {
+        'Met vaste laadkabel (5–7m)': 75,
+        'Universeel Type 2 stopcontact (socket)': 0,
+      };
+      const LP_AFSTAND: Record<string, { price: number; meters: string }> = {
+        'Kort: tot 5 meter (direct door gevel / kruipruimte)': { price: 0, meters: 'Tot 5 m' },
+        'Gemiddeld: 5 tot 15 meter (langs gevel of onder oprit)': { price: 245, meters: '5 – 15 m' },
+        'Lang: 15 tot 30+ meter (uitgebreid graaf- & straatwerk)': { price: 545, meters: '15 – 30+ m' },
+      };
+      const LP_METERKAST: Record<string, number> = {
+        'Eigen 3-fase laadgroep in huidige meterkast': 0,
+        'Combi-deal: Direct complete groepenkast vernieuwen naar 3-fase': 795,
+        'Twijfel of kast geschikt is — beoordeel via foto': 0,
+      };
+      const LP_EXTRA: Record<string, number> = {
+        'Dynamic Load Balancing op slimme P1-meter': 175,
+        'UTP-datakabel meeleggen vanuit meterkast': 85,
+        'RVS kabelhouder / wandbeugel voor laadstekker': 65,
+      };
+
+      const stage = q('[data-studio-stage]') as HTMLElement;
+      const canvas = q('[data-studio-canvas]') as HTMLElement;
+      const studioTitle = q('[data-studio-title]') as HTMLElement;
+      const liveReadout = q('[data-studio-live]') as HTMLElement;
+      const priceLabel = q('[data-studio-price-label]') as HTMLElement;
+      const priceReadout = q('[data-studio-price]') as HTMLElement;
+      const gkBar = q('[data-studio-gk-bar]') as HTMLElement;
+      const gkSpec = q('[data-studio-gk-spec]') as HTMLElement;
+      const lpBar = q('[data-studio-lp-bar]') as HTMLElement;
+      const lpToggle = q('[data-studio-lp-toggle]') as HTMLElement;
+      const specTag = q('[data-studio-spec]') as HTMLElement;
+      const progressBar = q('#lf-progress') as HTMLElement;
+      const pct = q('#lf-progress-pct') as HTMLElement;
+      const back = q('#lf-back') as HTMLElement;
+      const label = q('#lf-step-label') as HTMLElement;
+      const footer = q('#lf-footer') as HTMLElement;
+      const views = qa('[data-step]');
+
+      const progress: Record<string, number> = { '0': 8, gk_1: 16, gk_2: 32, gk_3: 48, gk_4: 64, gk_5: 78, lp_1: 20, lp_2: 35, lp_3: 50, lp_4: 65, contact: 86, snel_contact: 80, success: 100 };
+      const labels: Record<string, string> = {
+        '0': 'Start',
+        gk_1: 'Stap 1 van 6', gk_2: 'Stap 2 van 6', gk_3: 'Stap 3 van 6', gk_4: 'Stap 4 van 6', gk_5: 'Stap 5 van 6',
+        lp_1: 'Stap 1 van 5', lp_2: 'Stap 2 van 5', lp_3: 'Stap 3 van 5', lp_4: 'Stap 4 van 5',
+        contact: 'Laatste stap', snel_contact: 'Laatste stap', success: 'Voltooid',
+      };
+
+      function esc(value: string): string { return value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+      function fmtEuro(value: number): string { return '€ ' + Math.round(value).toLocaleString('nl-NL'); }
+      function priceBandwidth(total: number): string {
+        const low = Math.round((total * 0.97) / 25) * 25;
+        const high = Math.round((total * 1.05) / 25) * 25;
+        return `${fmtEuro(low)} – ${fmtEuro(high)} incl. btw`;
+      }
+      function stageActive(): boolean { return ['gk_1', 'gk_2', 'gk_3', 'gk_4', 'gk_5', 'lp_1', 'lp_2', 'lp_3', 'lp_4'].includes(state.step); }
+      function gkIsDouble(): boolean { return gk.groepenCount >= 16 || (gk.groepenCount >= 12 && gk.zwaar.length >= 2) || gk.zwaar.length >= 4; }
+      function gkTotal(): number {
+        let total = GK_SITUATIE[gk.situatie] || 0;
+        total += GK_AANSLUITING[gk.aansluiting]?.base || 0;
+        total += GK_GROEPEN[gk.groepen]?.add || 0;
+        gk.zwaar.forEach((name) => { total += GK_ZWAAR[name]?.price || 0; });
+        gk.extras.forEach((name) => { total += GK_EXTRAS[name] || 0; });
+        return total;
+      }
+      function lpTotal(): number {
+        let total = LP_OPTIE[lp.optie] || 0;
+        total += LP_MONTAGE[lp.montage] || 0;
+        total += LP_KABELTYPE[lp.kabeltype] || 0;
+        total += LP_AFSTAND[lp.afstand]?.price || 0;
+        total += LP_METERKAST[lp.meterkast] || 0;
+        lp.extra.forEach((name) => { total += LP_EXTRA[name] || 0; });
+        return total;
+      }
+      function configTotal(): number { return state.flow === 'groepenkast' ? gkTotal() : state.flow === 'laadpaal' ? lpTotal() : 0; }
+      function hasLoadBalancing(): boolean { return lp.extra.includes('Dynamic Load Balancing op slimme P1-meter'); }
+      function isZakelijk(): boolean { return lp.optie === 'Zakelijk / Lease laadstation met verrekening'; }
+
+      // ============ 2.5D Groepenkast SVG ============
+      function buildGroepenkastSVG(): string {
+        const bgUrl = '/configurator/meterkast-bg-hout.webp';
+        const c = GK_MERK_NEUTRAL;
+
+        const fase = gk.fase;
+        const isDouble = gkIsDouble();
+        const cx = 400;
+        const boxW = 236;
+        const boxH = 276;
+        const boxY = 54;
+        const boxes = isDouble
+          ? [{ x: 166, w: 230 }, { x: 404, w: 230 }]
+          : [{ x: 282, w: 236 }];
+        const yRail1 = 122;
+        const yRail2 = 226;
+
+        let modulesSVG = '';
+        let badgeSVG = '';
+        const moduleW = 16;
+        const moduleGap = 1.5;
+        const rowH = 58;
+
+        // Distribute modules across rails (2 rails per box)
+        const totalGroups = gk.groepenCount;
+        const heavyTags = gk.zwaar.map((name) => GK_ZWAAR[name]?.tag || 'RES');
+        const alsCount = gk.als;
+        const rowsPerBox = 2;
+        const maxPerRow = 14;
+
+        const tagColors: Record<string, string> = {
+          KOOK: '#DC2626', EV: '#0891b2', PV: '#D97706', WP: '#1D4ED8', BAT: '#059669', RES: '#6B7280',
+        };
+        const tagLabel: Record<string, string> = {
+          KOOK: 'KOOK', EV: 'EV 3F', PV: 'PV', WP: 'WP', BAT: 'BAT', RES: 'RES',
+        };
+
+        // Build module layout: row0 = groups, row1 = ALS + heavy + extras + remaining groups
+        let row0Groups = Math.min(totalGroups, maxPerRow);
+        let row1Groups = Math.max(0, totalGroups - maxPerRow);
+
+        const hasSPD = gk.extras.includes('Overspanningsbeveiliging (SPD bliksem- & piekmodule)');
+        const hasSocket = gk.extras.includes('Dubbel stopcontact op DIN-rail (voor modem / glasvezel)');
+        const hasTrafo = gk.extras.includes('Geïntegreerde deurbel-trafo op DIN-rail');
+        const hasPerilex = gk.extras.includes('Perilex stopcontact + kabel naar keuken aanleggen');
+        const hasAarding = gk.extras.includes('Aarding doormeten / aardpen + NEN 1010 meetrapport');
+
+        // Layout per box / rail
+        const layoutPlan: { boxIdx: number; railIdx: number; modules: { type: string; color: string; label: string }[] }[] = [];
+        boxes.forEach((_, boxIdx) => {
+          for (let rail = 0; rail < rowsPerBox; rail++) layoutPlan.push({ boxIdx, railIdx: rail, modules: [] });
+        });
+
+        // Rail order: box0-rail0 (yRail1), box0-rail1 (yRail2), box1-rail0, box1-rail1
+        const railYs = isDouble ? [yRail1, yRail2, yRail1, yRail2] : [yRail1, yRail2];
+
+        function pushModules(mods: { type: string; color: string; label: string }[]): void {
+          for (const mod of mods) {
+            const plan = layoutPlan.find((p) => p.modules.length < maxPerRow);
+            if (!plan) return;
+            plan.modules.push(mod);
+          }
+        }
+
+        // Row 0: plain group breakers
+        for (let i = 0; i < row0Groups; i++) {
+          pushModules([{ type: 'breaker', color: '#0f172a', label: 'B16' }]);
+        }
+        // Heavy modules (EV first to guarantee presence even on small configs)
+        for (const tag of heavyTags) {
+          pushModules([{ type: 'heavy', color: tagColors[tag] || '#6B7280', label: tagLabel[tag] || tag }]);
+        }
+        // ALS after heavy
+        for (let i = 0; i < alsCount; i++) {
+          pushModules([{ type: 'als', color: '#1D4ED8', label: '30mA' }]);
+        }
+        // Extras
+        if (hasSPD) pushModules([{ type: 'spd', color: '#F97316', label: 'SPD' }]);
+        if (hasSocket) pushModules([{ type: 'socket', color: '#EAB308', label: 'SCKO' }]);
+        if (hasTrafo) pushModules([{ type: 'trafo', color: '#64748B', label: '8/12V' }]);
+        // Remaining groups
+        for (let i = 0; i < row1Groups; i++) {
+          pushModules([{ type: 'breaker', color: '#0f172a', label: 'B16' }]);
+        }
+
+        layoutPlan.forEach((plan) => {
+          if (!plan.modules.length) return;
+          const box = boxes[plan.boxIdx];
+          const railY = railYs[plan.boxIdx * rowsPerBox + plan.railIdx];
+          const startX = box.x + 12;
+          const groupIdxStart = layoutPlan.slice(0, layoutPlan.indexOf(plan)).reduce((acc, p) => acc + p.modules.length, 0) + 1;
+          plan.modules.forEach((mod, i) => {
+            const mx = startX + i * (moduleW + moduleGap);
+            if (mx + moduleW > box.x + box.w - 8) return;
+            const modBaseY = railY + 12;
+
+            if (mod.type === 'breaker') {
+              modulesSVG += `
+                <rect x="${mx}" y="${modBaseY}" width="${moduleW}" height="${rowH - 12}" rx="2" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="0.7"/>
+                <rect x="${mx + 3}" y="${modBaseY + 6}" width="${moduleW - 6}" height="20" rx="1.5" fill="#0f172a"/>
+                <rect x="${mx + 4.5}" y="${modBaseY + 9}" width="${moduleW - 9}" height="6" rx="1" fill="#334155"/>
+                <rect x="${mx + 4.5}" y="${modBaseY + 17}" width="${moduleW - 9}" height="4" rx="1" fill="#16a34a" opacity="0.85"/>
+                <rect x="${mx + 4.5}" y="${modBaseY + 22}" width="${moduleW - 9}" height="4" rx="1" fill="#DC2626" opacity="0.7"/>
+                <text x="${mx + moduleW / 2}" y="${modBaseY + 40}" text-anchor="middle" fill="#64748b" font-size="5" font-weight="700" font-family="Inter,system-ui,sans-serif">B16</text>
+              `;
+            } else if (mod.type === 'heavy') {
+              modulesSVG += `
+                <rect x="${mx}" y="${modBaseY}" width="${moduleW * 1.6}" height="${rowH - 12}" rx="2" fill="#FFFFFF" stroke="${mod.color}" stroke-width="1.4"/>
+                <rect x="${mx + 2}" y="${modBaseY + 4}" width="${moduleW * 1.6 - 4}" height="16" rx="2" fill="${mod.color}"/>
+                <text x="${mx + (moduleW * 1.6) / 2}" y="${modBaseY + 15}" text-anchor="middle" fill="#ffffff" font-size="6.5" font-weight="800" font-family="Inter,system-ui,sans-serif">${esc(mod.label)}</text>
+                <rect x="${mx + 4}" y="${modBaseY + 26}" width="${moduleW * 1.6 - 8}" height="14" rx="1.5" fill="#0f172a"/>
+                <rect x="${mx + 6}" y="${modBaseY + 29}" width="${moduleW * 1.6 - 12}" height="5" rx="1" fill="#475569"/>
+              `;
+            } else if (mod.type === 'als') {
+              modulesSVG += `
+                <rect x="${mx}" y="${modBaseY}" width="${moduleW * 2}" height="${rowH - 12}" rx="2" fill="#EFF6FF" stroke="#1D4ED8" stroke-width="1.1"/>
+                <rect x="${mx + 3}" y="${modBaseY + 5}" width="${moduleW * 2 - 6}" height="22" rx="1.5" fill="#1D4ED8"/>
+                <circle cx="${mx + moduleW}" cy="${modBaseY + 16}" r="6" fill="#3B82F6" stroke="#1E40AF" stroke-width="1.2"/>
+                <text x="${mx + moduleW}" y="${modBaseY + 19}" text-anchor="middle" fill="#ffffff" font-size="7" font-weight="800" font-family="Inter,system-ui,sans-serif">T</text>
+                <text x="${mx + moduleW}" y="${modBaseY + 36}" text-anchor="middle" fill="#1D4ED8" font-size="5" font-weight="800" font-family="Inter,system-ui,sans-serif">30mA</text>
+              `;
+            } else if (mod.type === 'spd') {
+              modulesSVG += `
+                <rect x="${mx}" y="${modBaseY}" width="${moduleW * 1.4}" height="${rowH - 12}" rx="2" fill="#FFEDD5" stroke="#F97316" stroke-width="1.4"/>
+                <rect x="${mx + 2}" y="${modBaseY + 4}" width="${moduleW * 1.4 - 4}" height="30" rx="1.5" fill="#F97316"/>
+                <text x="${mx + (moduleW * 1.4) / 2}" y="${modBaseY + 16}" text-anchor="middle" fill="#ffffff" font-size="6" font-weight="800" font-family="Inter,system-ui,sans-serif">SPD</text>
+                <text x="${mx + (moduleW * 1.4) / 2}" y="${modBaseY + 24}" text-anchor="middle" fill="#FFF7ED" font-size="5" font-weight="700" font-family="Inter,system-ui,sans-serif">Type 2</text>
+              `;
+            } else if (mod.type === 'socket') {
+              modulesSVG += `
+                <rect x="${mx}" y="${modBaseY}" width="${moduleW * 1.8}" height="${rowH - 12}" rx="2" fill="#FEF9C3" stroke="#CA8A04" stroke-width="1.2"/>
+                <rect x="${mx + 6}" y="${modBaseY + 10}" width="${moduleW * 1.8 - 12}" height="22" rx="3" fill="#EAB308"/>
+                <circle cx="${mx + moduleW * 0.9}" cy="${modBaseY + 17}" r="3" fill="#0f172a"/>
+                <circle cx="${mx + moduleW * 1.1}" cy="${modBaseY + 17}" r="3" fill="#0f172a"/>
+                <text x="${mx + moduleW * 0.9}" y="${modBaseY + 38}" text-anchor="middle" fill="#A16207" font-size="4.8" font-weight="800" font-family="Inter,system-ui,sans-serif">SCHUKO</text>
+              `;
+            } else if (mod.type === 'trafo') {
+              modulesSVG += `
+                <rect x="${mx}" y="${modBaseY}" width="${moduleW * 1.3}" height="${rowH - 12}" rx="2" fill="#F1F5F9" stroke="#64748B" stroke-width="1.1"/>
+                <rect x="${mx + 3}" y="${modBaseY + 6}" width="${moduleW * 1.3 - 6}" height="18" rx="1.5" fill="#64748B"/>
+                <text x="${mx + (moduleW * 1.3) / 2}" y="${modBaseY + 18}" text-anchor="middle" fill="#ffffff" font-size="5" font-weight="800" font-family="Inter,system-ui,sans-serif">BELL</text>
+                <text x="${mx + (moduleW * 1.3) / 2}" y="${modBaseY + 36}" text-anchor="middle" fill="#475569" font-size="5" font-weight="700" font-family="Inter,system-ui,sans-serif">8V/12V</text>
+              `;
+            }
+          });
+          // group index strip label per row
+          badgeSVG += `<text x="${box.x + 6}" y="${railY + 8}" fill="#64748b" font-size="6.5" font-weight="800" font-family="Inter,system-ui,sans-serif">G${groupIdxStart}</text>`;
+        });
+
+        // Hoofdschakelaar (bottom-right main switch)
+        const is3F = fase === '3F' || fase === '1F3F';
+        const hoofdschakelaarModules = is3F ? 4 : 2;
+        const hsW = hoofdschakelaarModules * (moduleW + moduleGap) - moduleGap;
+        const hsX = boxes[boxes.length - 1].x + boxes[boxes.length - 1].w - 12 - hsW;
+        const hsY = 300;
+        const hoofdschakelaarSVG = `
+          <rect x="${hsX}" y="${hsY}" width="${hsW}" height="34" rx="2.5" fill="#FFFFFF" stroke="#DC2626" stroke-width="1.6"/>
+          <rect x="${hsX + 4}" y="${hsY + 5}" width="${hsW - 8}" height="14" rx="2" fill="#DC2626"/>
+          <text x="${hsX + hsW / 2}" y="${hsY + 15.5}" text-anchor="middle" fill="#ffffff" font-size="6.5" font-weight="800" font-family="Inter,system-ui,sans-serif">HOOFDSCHAKELAAR ${is3F ? '4-POLIG' : '2-POLIG'}</text>
+          <rect x="${hsX + 4}" y="${hsY + 23}" width="${hsW - 8}" height="8" rx="1.5" fill="#FEE2E2"/>
+          <rect x="${hsX + hsW - 16}" y="${hsY + 25}" width="10" height="4" rx="1" fill="#16a34a"/>
+        `;
+
+        // Netbeheerder section (bottom): hoofdzekeringkast + slimme kWh-meter
+        const nbY = 340;
+        const nbMainW = 180;
+        const nbMeterW = 190;
+        const nbMainX = cx - (nbMainW + nbMeterW + 14) / 2;
+        const nbMeterX = nbMainX + nbMainW + 14;
+        const faseStamp = fase === '3F' ? '3×25A • 400V' : fase === '1F3F' ? '1F → 3F Voorbereid' : '1×35A • 230V';
+        const nbSVG = `
+          <rect x="${nbMainX}" y="${nbY}" width="${nbMainW}" height="88" rx="6" fill="#1F2937" stroke="#111827" stroke-width="1.4"/>
+          <text x="${nbMainX + nbMainW / 2}" y="${nbY + 18}" text-anchor="middle" fill="#9CA3AF" font-size="8" font-weight="800" font-family="Inter,system-ui,sans-serif">HOOFDZEKERINGKAST</text>
+          <circle cx="${nbMainX + 20}" cy="${nbY + 40}" r="7" fill="none" stroke="#94A3B8" stroke-width="1.6"/>
+          <line x1="${nbMainX + 15}" y1="${nbY + 35}" x2="${nbMainX + 25}" y2="${nbY + 45}" stroke="#94A3B8" stroke-width="1.4"/>
+          <line x1="${nbMainX + 25}" y1="${nbY + 35}" x2="${nbMainX + 15}" y2="${nbY + 45}" stroke="#94A3B8" stroke-width="1.4"/>
+          <rect x="${nbMainX + 36}" y="${nbY + 30}" width="${nbMainW - 52}" height="18" rx="3" fill="#374151"/>
+          <text x="${nbMainX + 36 + (nbMainW - 52) / 2}" y="${nbY + 43}" text-anchor="middle" fill="#E5E7EB" font-size="9" font-weight="800" font-family="Inter,system-ui,sans-serif">${esc(faseStamp)}</text>
+          <text x="${nbMainX + nbMainW / 2}" y="${nbY + 74}" text-anchor="middle" fill="#6B7280" font-size="6.5" font-weight="600" font-family="Inter,system-ui,sans-serif">Zegelrecht afgegeven door netbeheerder</text>
+
+          <rect x="${nbMeterX}" y="${nbY}" width="${nbMeterW}" height="88" rx="6" fill="#111827" stroke="#374151" stroke-width="1.4"/>
+          <text x="${nbMeterX + nbMeterW / 2}" y="${nbY + 18}" text-anchor="middle" fill="#9CA3AF" font-size="8" font-weight="800" font-family="Inter,system-ui,sans-serif">SLIMME DIGITALE kWh-METER</text>
+          <rect x="${nbMeterX + 16}" y="${nbY + 28}" width="${nbMeterW - 32}" height="34" rx="4" fill="#0E7490" stroke="#22D3EE" stroke-width="1.6"/>
+          <text x="${nbMeterX + nbMeterW / 2}" y="${nbY + 44}" text-anchor="middle" fill="#67E8F9" font-size="11" font-weight="800" font-family="Inter,system-ui,sans-serif">P1 Actief</text>
+          <text x="${nbMeterX + nbMeterW / 2}" y="${nbY + 56}" text-anchor="middle" fill="#A5F3FC" font-size="7.5" font-weight="600" font-family="Inter,system-ui,sans-serif">Slimme meter • 3-fase gereed</text>
+          <text x="${nbMeterX + nbMeterW / 2}" y="${nbY + 78}" text-anchor="middle" fill="#6B7280" font-size="6.5" font-weight="600" font-family="Inter,system-ui,sans-serif">Uitlezing via P1-port beschikbaar</text>
+        `;
+
+        // Top PVC elektrabuizen
+        let tubesSVG = '';
+        const tubePositions = isDouble ? [280, 340, 460, 520] : [330, 400, 470];
+        tubePositions.forEach((tx) => {
+          tubesSVG += `
+            <rect x="${tx - 5}" y="0" width="10" height="54" fill="#E7E0C9" stroke="#C9BFA1" stroke-width="0.8"/>
+            <rect x="${tx - 9}" y="18" width="18" height="7" rx="2" fill="#9CA3AF" stroke="#6B7280" stroke-width="0.6"/>
+            <rect x="${tx - 9}" y="38" width="18" height="7" rx="2" fill="#9CA3AF" stroke="#6B7280" stroke-width="0.6"/>
+          `;
+        });
+        // Hood / buis invoer at top of cabinet
+        const hoodX = boxes[0].x;
+        const hoodW = boxes[boxes.length - 1].x + boxes[boxes.length - 1].w - hoodX;
+        tubesSVG += `
+          <rect x="${hoodX - 8}" y="44" width="${hoodW + 16}" height="16" rx="3" fill="#94A3B8" stroke="#64748B" stroke-width="1"/>
+          <rect x="${hoodX - 6}" y="47" width="${hoodW + 12}" height="4" rx="2" fill="#CBD5E1"/>
+        `;
+
+        const busbarSVG = isDouble ? `
+          <rect x="396" y="100" width="8" height="200" rx="1" fill="${c.frame}" stroke="#94A3B8" stroke-width="0.7"/>
+          <rect x="394" y="140" width="12" height="4" rx="1" fill="#F59E0B"/>
+          <rect x="394" y="200" width="12" height="4" rx="1" fill="#F59E0B"/>
+        ` : '';
+
+        const cabinetSVG = boxes.map((box, idx) => `
+          <rect x="${box.x + 5}" y="${boxY + 6}" width="${box.w}" height="${boxH}" rx="8" fill="#0f172a" opacity="0.35" filter="url(#${uid}-gkshadow)"/>
+          <rect x="${box.x}" y="${boxY}" width="${box.w}" height="${boxH}" rx="6" fill="url(#${uid}-gkshell)" stroke="${c.frame}" stroke-width="2"/>
+          <rect x="${box.x + 8}" y="${boxY + 8}" width="${box.w - 16}" height="${boxH - 16}" rx="3" fill="#1E293B" stroke="#0f172a" stroke-width="0.8"/>
+          <rect x="${box.x + 11}" y="${yRail1 - 6}" width="${box.w - 22}" height="4" rx="1.5" fill="#94A3B8"/>
+          <rect x="${box.x + 11}" y="${yRail2 - 6}" width="${box.w - 22}" height="4" rx="1.5" fill="#94A3B8"/>
+          <rect x="${box.x + 11}" y="${yRail1 + 72}" width="${box.w - 22}" height="4" rx="1.5" fill="#94A3B8"/>
+          <rect x="${box.x + 11}" y="${yRail2 + 72}" width="${box.w - 22}" height="4" rx="1.5" fill="#94A3B8"/>
+          ${idx === 0 ? `<g transform="translate(${box.x + 12}, ${boxY + 12})">
+            <rect x="0" y="0" width="68" height="15" rx="7.5" fill="#ffffff" stroke="#CBD5E1" stroke-width="1"/>
+            <text x="7" y="10.5" fill="${c.accent}" font-size="7.5" font-weight="800" font-family="Inter,system-ui,sans-serif">KEMA-KEUR</text>
+          </g>` : ''}
+          ${isDouble && idx === 1 ? `<text x="${box.x + box.w - 8}" y="${boxY + 20}" text-anchor="end" fill="${c.accent}" font-size="7.5" font-weight="800" font-family="Inter,system-ui,sans-serif">48 Modules</text>` : ''}
+        `).join('');
+
+        const liveSpec = `${fase === '3F' ? '3-Fase' : fase === '1F3F' ? '1F → 3F' : '1-Fase'} • ${gk.groepenCount} gr. • ${gk.als}× 30mA ALS${gk.zwaar.length ? ` + ${gk.zwaar.length} zwaar` : ''}`;
+        const liveBadgeSVG = `
+          <g transform="translate(14, 12)">
+            <rect width="${liveSpec.length * 5.8 + 40}" height="24" rx="12" fill="#0f172a" fill-opacity="0.86" stroke="rgba(255,255,255,0.2)" stroke-width="1"/>
+            <circle cx="13" cy="12" r="4" fill="#34d399"/>
+            <text x="24" y="15.5" fill="#f8fafc" font-size="9.5" font-weight="800" font-family="Inter,system-ui,sans-serif">${esc(liveSpec)}</text>
+          </g>
+        `;
+
+        const nenBadgeSVG = `
+          <g transform="translate(786, 12)">
+            <rect x="-210" width="210" height="24" rx="12" fill="#0f172a" fill-opacity="0.86" stroke="rgba(52,211,153,0.5)" stroke-width="1"/>
+            <text x="-105" y="15.5" text-anchor="middle" fill="#a7f3d0" font-size="9.5" font-weight="800" font-family="Inter,system-ui,sans-serif">✓ NEN 1010 • ZEGELRECHT</text>
+          </g>
+        `;
+
+        const bottomNote = hasAarding ? 'Aarding doormeten + NEN 1010 meetrapport' : hasPerilex ? 'Perilex stopcontact naar keuken aangelegd' : 'Groepen gelabeld • Doorgemeten volgens NEN 1010';
+
+        return `
+          <svg viewBox="0 0 800 450" class="w-full h-full block" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="2.5D Groepenkast configuratie op maat">
+            <defs>
+              <linearGradient id="${uid}-gkshell" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="${c.shell}"/>
+                <stop offset="100%" stop-color="${c.frame}"/>
+              </linearGradient>
+              <filter id="${uid}-gkshadow" x="-20%" y="-20%" width="150%" height="150%">
+                <feDropShadow dx="0" dy="6" stdDeviation="8" flood-color="#000000" flood-opacity="0.45"/>
+              </filter>
+            </defs>
+
+            <image href="${bgUrl}" x="0" y="0" width="800" height="450" preserveAspectRatio="xMidYMid slice"/>
+
+            ${tubesSVG}
+            ${cabinetSVG}
+            ${busbarSVG}
+            ${modulesSVG}
+            ${hoofdschakelaarSVG}
+            ${nbSVG}
+            ${liveBadgeSVG}
+            ${nenBadgeSVG}
+            <text x="16" y="436" fill="#e2e8f0" font-size="10.5" font-weight="700" font-family="Inter,system-ui,sans-serif">NEN 1010 • ${esc(gk.groepen.split(' — ')[0])} • ${fase === '3F' ? '3-Fase Krachtstroom' : fase === '1F3F' ? '1-Fase → 3-Fase gereed' : '1-Fase (230V)'}</text>
+            <text x="784" y="436" text-anchor="end" fill="#93c5fd" font-size="10.5" font-weight="700" font-family="Inter,system-ui,sans-serif">${esc(bottomNote)}</text>
+          </svg>
+        `;
+      }
+
+      // ============ 2.5D Laadpaal SVG ============
+      function buildLaadpaalSVG(): string {
+        const bgUrl = lp.gevelBg === 'donker' ? '/configurator/laadpaal-bg-donker.webp' : '/configurator/laadpaal-bg-rood.webp';
+        const yFloor = 370;
+        const xCenter = 486;
+        const isZuiling = lp.montage === 'Op vrijstaande laadzuil in de oprit';
+        const isLB = hasLoadBalancing();
+        const isSocket = lp.kabeltype === 'Universeel Type 2 stopcontact (socket)';
+        const hasUTP = lp.extra.includes('UTP-datakabel meeleggen vanuit meterkast');
+        const hasRVS = lp.extra.includes('RVS kabelhouder / wandbeugel voor laadstekker');
+        const isZakelijk = isZakelijkCheck();
+
+        const caseColors: Record<string, { main: string; hi: string; side: string }> = {
+          'Mat Zwart': { main: '#1C1E22', hi: '#2A2D32', side: '#0F1114' },
+          'Antracietgrijs': { main: '#383E42', hi: '#4B5358', side: '#262A2E' },
+          'Zuiver Wit': { main: '#F4F6F8', hi: '#FFFFFF', side: '#D5DAE0' },
+        };
+        const cc = caseColors[lp.kleur] || caseColors['Mat Zwart'];
+        const ledColor = isLB ? '#10b981' : '#38bdf8';
+
+        // Distance badge text
+        const distLabel = LP_AFSTAND[lp.afstand]?.meters || '5 – 15 m';
+        const distBadgeText = lp.afstand.includes('Kort') ? 'Tot 5 m kabelroute'
+          : lp.afstand.includes('Gemiddeld') ? '5 – 15 m YMVK-as grondkabel'
+          : '15 – 30+ m incl. graafwerk';
+
+        // 1. Meterkast inset card
+        const isCombi = lp.meterkast.startsWith('Combi-deal');
+        const meterkastTitle = isCombi ? 'Nieuwe 3-Fase Kast (Combi)' : '3-Fase Laadgroep';
+        const meterkastSVG = `
+          <g>
+            <rect x="64" y="178" width="146" height="148" rx="10" fill="rgba(15,23,42,0.86)" stroke="rgba(255,255,255,0.22)" stroke-width="1"/>
+            <text x="78" y="200" fill="#94A3B8" font-size="9" font-weight="800" letter-spacing="0.5" font-family="Inter,system-ui,sans-serif">METERKAST</text>
+            <rect x="76" y="210" width="122" height="26" rx="4" fill="#1D4ED8" stroke="#3B82F6" stroke-width="1"/>
+            <text x="137" y="227" text-anchor="middle" fill="#ffffff" font-size="8" font-weight="800" font-family="Inter,system-ui,sans-serif">${esc(meterkastTitle)}</text>
+            <rect x="76" y="244" width="122" height="20" rx="4" fill="#334155"/>
+            <text x="137" y="257" text-anchor="middle" fill="#CBD5E1" font-size="7" font-weight="600" font-family="Inter,system-ui,sans-serif">Aardlekautomaat • 3×16A</text>
+            ${isLB ? `<rect x="76" y="272" width="122" height="22" rx="11" fill="rgba(16,185,129,0.16)" stroke="#10b981" stroke-width="1.2"/>
+            <text x="137" y="286" text-anchor="middle" fill="#6EE7B7" font-size="7.5" font-weight="800" font-family="Inter,system-ui,sans-serif">P1 Dynamic Load Balancing</text>` : ''}
+            <text x="137" y="${isLB ? 314 : 296}" text-anchor="middle" fill="#64748B" font-size="7" font-weight="600" font-family="Inter,system-ui,sans-serif">Slimme meter • P1 uitgelezen</text>
+          </g>
+        `;
+
+        // 2. Cable route (underground)
+        const cableStartX = 138;
+        const cableEndX = xCenter;
+        const cableY = 388;
+        let cableSVG = `
+          <path d="M ${cableStartX} ${cableY - 6} C ${cableStartX + 20} ${cableY}, ${cableEndX - 40} ${cableY}, ${cableEndX} ${cableY - 40}" fill="none" stroke="#1E293B" stroke-width="5" stroke-linecap="round" opacity="0.9"/>
+          <path d="M ${cableStartX} ${cableY - 6} C ${cableStartX + 20} ${cableY}, ${cableEndX - 40} ${cableY}, ${cableEndX} ${cableY - 40}" fill="none" stroke="#475569" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="8 4"/>
+        `;
+        if (hasUTP) {
+          cableSVG += `<path d="M ${cableStartX + 8} ${cableY - 2} C ${cableStartX + 28} ${cableY + 4}, ${cableEndX - 30} ${cableY + 4}, ${cableEndX + 8} ${cableY - 30}" fill="none" stroke="#22D3EE" stroke-width="1.6" stroke-dasharray="5 4" stroke-linecap="round"/>`;
+          cableSVG += `<text x="${cableStartX + 110}" y="${cableY + 22}" fill="#67E8F9" font-size="7.5" font-weight="800" font-family="Inter,system-ui,sans-serif">UTP Data</text>`;
+        }
+        const badgeW = 176;
+        cableSVG += `
+          <g transform="translate(${(cableStartX + cableEndX) / 2 - badgeW / 2}, ${cableY + 30})">
+            <rect width="${badgeW}" height="22" rx="11" fill="#0f172a" fill-opacity="0.92" stroke="#38bdf8" stroke-width="1"/>
+            <text x="${badgeW / 2}" y="15" text-anchor="middle" fill="#f8fafc" font-size="9.5" font-weight="800" font-family="Inter,system-ui,sans-serif">${esc(distBadgeText)}</text>
+          </g>
+        `;
+
+        // 3. Mounting & Charger Housing
+        let mountSVG = '';
+        let chargerY = 144;
+        const chargerX = xCenter - 42;
+        const chargerW = 84;
+        const chargerH = 118;
+        if (isZuiling) {
+          chargerY = 148;
+          mountSVG = `
+            <rect x="472" y="${chargerY + chargerH}" width="28" height="${yFloor - (chargerY + chargerH)}" rx="4" fill="#1F242B" stroke="#0F172A" stroke-width="1"/>
+            <rect x="464" y="${yFloor - 14}" width="44" height="14" rx="3" fill="#374151" stroke="#1F2937" stroke-width="1"/>
+            <ellipse cx="486" cy="${yFloor + 7}" rx="46" ry="9" fill="#0F172A" opacity="0.42"/>
+          `;
+        } else {
+          mountSVG = `
+            <rect x="${chargerX - 10}" y="${chargerY - 6}" width="${chargerW + 20}" height="10" rx="2" fill="#1F242B" opacity="0.5"/>
+            <rect x="${xCenter - 5}" y="${chargerY + chargerH}" width="10" height="${yFloor - (chargerY + chargerH)}" fill="#475569" stroke="#334155" stroke-width="0.8"/>
+            <ellipse cx="${xCenter}" cy="${yFloor + 7}" rx="34" ry="7" fill="#0F172A" opacity="0.36"/>
+          `;
+        }
+
+        const chargerSVG = `
+          <rect x="${chargerX + 5}" y="${chargerY + 6}" width="${chargerW}" height="${chargerH}" rx="14" fill="#0F172A" opacity="0.4" filter="url(#${uid}-lpshadow)"/>
+          <rect x="${chargerX}" y="${chargerY}" width="${chargerW}" height="${chargerH}" rx="12" fill="${cc.main}" stroke="${cc.side}" stroke-width="1.6"/>
+          <rect x="${chargerX + 8}" y="${chargerY + 8}" width="${chargerW - 16}" height="${chargerH - 16}" rx="8" fill="${cc.hi}" opacity="0.5"/>
+          <rect x="${chargerX + 14}" y="${chargerY + 20}" width="${chargerW - 28}" height="52" rx="26" fill="#101214" stroke="${cc.side}" stroke-width="1.2"/>
+          <circle cx="${xCenter}" cy="${chargerY + 46}" r="18" fill="none" stroke="${ledColor}" stroke-width="2.4" opacity="0.95"/>
+          <circle cx="${xCenter}" cy="${chargerY + 46}" r="26" fill="none" stroke="${ledColor}" stroke-width="1" opacity="0.35"/>
+          <circle cx="${xCenter}" cy="${chargerY + 46}" r="34" fill="none" stroke="${ledColor}" stroke-width="0.7" opacity="0.18"/>
+          ${isZakelijk ? `
+            <rect x="${chargerX + 14}" y="${chargerY + 80}" width="${chargerW - 28}" height="24" rx="4" fill="#1F2937" stroke="#4B5563" stroke-width="0.8"/>
+            <text x="${xCenter}" y="${chargerY + 92}" text-anchor="middle" fill="#67E8F9" font-size="6.5" font-weight="800" font-family="Inter,system-ui,sans-serif">MID kWh</text>
+            <text x="${xCenter}" y="${chargerY + 100}" text-anchor="middle" fill="#94A3B8" font-size="5.5" font-weight="600" font-family="Inter,system-ui,sans-serif">RFID reader</text>
+          ` : `
+            <text x="${xCenter}" y="${chargerY + 94}" text-anchor="middle" fill="#94A3B8" font-size="6.5" font-weight="700" font-family="Inter,system-ui,sans-serif">11 / 22 kW</text>
+          `}
+          ${isSocket ? `
+            <circle cx="${xCenter}" cy="${chargerY + chargerH - 22}" r="14" fill="#0F1114" stroke="#4B5563" stroke-width="1.4"/>
+            <circle cx="${xCenter}" cy="${chargerY + chargerH - 22}" r="9" fill="#1F2937"/>
+            <circle cx="${xCenter - 4}" cy="${chargerY + chargerH - 26}" r="1.8" fill="#6B7280"/>
+            <circle cx="${xCenter + 4}" cy="${chargerY + chargerH - 26}" r="1.8" fill="#6B7280"/>
+            <circle cx="${xCenter}" cy="${chargerY + chargerH - 20}" r="1.8" fill="#6B7280"/>
+            <circle cx="${xCenter - 4}" cy="${chargerY + chargerH - 16}" r="1.8" fill="#6B7280"/>
+            <circle cx="${xCenter + 4}" cy="${chargerY + chargerH - 16}" r="1.8" fill="#6B7280"/>
+          ` : ''}
+        `;
+
+        // 5. Fixed cable loop or RVS holder
+        let cableHolderSVG = '';
+        if (!isSocket) {
+          if (hasRVS) {
+            cableHolderSVG += `
+              <rect x="562" y="190" width="12" height="26" rx="3" fill="#94A3B8" stroke="#64748B" stroke-width="1"/>
+              <rect x="558" y="214" width="20" height="6" rx="2" fill="#CBD5E1"/>
+              <path d="M ${chargerX + chargerW} ${chargerY + chargerH - 30} q 40 20 22 46 q -8 12 4 22 q 14 10 8 26" fill="none" stroke="#0F1114" stroke-width="5" stroke-linecap="round"/>
+              <path d="M ${chargerX + chargerW} ${chargerY + chargerH - 30} q 40 20 22 46 q -8 12 4 22 q 14 10 8 26" fill="none" stroke="#33373D" stroke-width="3" stroke-linecap="round"/>
+              <g transform="translate(588, 290) rotate(24)">
+                <rect x="0" y="0" width="18" height="34" rx="7" fill="#1C1E22" stroke="#0F1114" stroke-width="1.2"/>
+                <circle cx="9" cy="10" r="4.5" fill="#4B5563"/>
+              </g>
+            `;
+          } else {
+            cableHolderSVG += `
+              <path d="M ${chargerX + chargerW} ${chargerY + chargerH - 20} q 34 26 12 52 q -14 16 6 30" fill="none" stroke="#0F1114" stroke-width="5" stroke-linecap="round"/>
+              <path d="M ${chargerX + chargerW} ${chargerY + chargerH - 20} q 34 26 12 52 q -14 16 6 30" fill="none" stroke="#33373D" stroke-width="3" stroke-linecap="round"/>
+              <g transform="translate(${xCenter + 50}, ${chargerY + chargerH + 62}) rotate(18)">
+                <rect x="0" y="0" width="18" height="34" rx="7" fill="#1C1E22" stroke="#0F1114" stroke-width="1.2"/>
+                <circle cx="9" cy="10" r="4.5" fill="#4B5563"/>
+              </g>
+            `;
+          }
+        }
+
+        const lpTypeBadge = isZuiling ? 'VRIJSTAANDE LAADZUIL • OPRIT' : 'WANDMONTAGE • GEVEL';
+
+        return `
+          <svg viewBox="0 0 800 450" class="w-full h-full block" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="2.5D Laadpaal configuratie op maat">
+            <defs>
+              <filter id="${uid}-lpshadow" x="-20%" y="-20%" width="150%" height="150%">
+                <feDropShadow dx="0" dy="5" stdDeviation="7" flood-color="#000000" flood-opacity="0.5"/>
+              </filter>
+            </defs>
+
+            <image href="${bgUrl}" x="0" y="0" width="800" height="450" preserveAspectRatio="xMidYMid slice"/>
+
+            ${cableSVG}
+            ${mountSVG}
+            ${chargerSVG}
+            ${cableHolderSVG}
+            ${meterkastSVG}
+
+            <g transform="translate(14, 12)">
+              <rect width="${lpTypeBadge.length * 5.6 + 40}" height="24" rx="12" fill="#0f172a" fill-opacity="0.86" stroke="rgba(255,255,255,0.2)" stroke-width="1"/>
+              <circle cx="13" cy="12" r="4" fill="#34d399"/>
+              <text x="24" y="15.5" fill="#f8fafc" font-size="9.5" font-weight="800" font-family="Inter,system-ui,sans-serif">${esc(lpTypeBadge)}</text>
+            </g>
+
+            <g transform="translate(786, 12)">
+              <rect x="-240" width="240" height="24" rx="12" fill="#0f172a" fill-opacity="0.86" stroke="rgba(56,189,248,0.4)" stroke-width="1"/>
+              <text x="-120" y="15.5" text-anchor="middle" fill="#93c5fd" font-size="9.5" font-weight="800" font-family="Inter,system-ui,sans-serif">${esc(distLabel)} • ${esc(lp.kleur)}</text>
+            </g>
+
+            <text x="16" y="436" fill="#e2e8f0" font-size="10.5" font-weight="700" font-family="Inter,system-ui,sans-serif">${esc(lp.optie.split(' (')[0])} • ${esc(lp.kleur)}</text>
+            <text x="784" y="436" text-anchor="end" fill="#93c5fd" font-size="10.5" font-weight="700" font-family="Inter,system-ui,sans-serif">${esc(lp.extra.length ? lp.extra.join(' • ') : (isLB ? 'Load Balancing actief' : 'Standaard laadstation'))}</text>
+          </svg>
+        `;
+      }
+
+      function isZakelijkCheck(): boolean { return lp.optie === 'Zakelijk / Lease laadstation met verrekening'; }
+
+      function markActive(selector: string, dataKey: string, current: string): void {
+        qa(selector).forEach((element) => {
+          const button = element as HTMLElement;
+          const active = button.dataset[dataKey] === current;
+          button.style.borderColor = active ? 'var(--brand)' : '';
+          button.style.backgroundColor = active ? 'var(--brand-tint)' : '';
+        });
+      }
+      function markChips(selector: string, dataKey: string, values: string[]): void {
+        qa(selector).forEach((element) => {
+          const button = element as HTMLElement;
+          const active = values.includes(button.dataset[dataKey] || '');
+          button.style.borderColor = active ? 'var(--brand)' : '';
+          button.style.backgroundColor = active ? 'var(--brand-tint)' : '';
+          const check = button.querySelector('[data-chip-check]') as HTMLElement | null;
+          check?.classList.toggle('hidden', !active);
+          check?.classList.toggle('flex', active);
+        });
+      }
+      function syncConfigUI(): void {
+        markActive('[data-gk-situatie]', 'gkSituatie', gk.situatie);
+        markActive('[data-gk-aansluiting]', 'gkAansluiting', gk.aansluiting);
+        markActive('[data-gk-groepen]', 'gkGroepen', gk.groepen);
+        markChips('[data-gk-zwaar]', 'gkZwaar', gk.zwaar);
+        markChips('[data-gk-extra]', 'gkExtra', gk.extras);
+        markActive('[data-lp-optie]', 'lpOptie', lp.optie);
+        markActive('[data-lp-montage]', 'lpMontage', lp.montage);
+        markActive('[data-lp-kabeltype]', 'lpKabeltype', lp.kabeltype);
+        markActive('[data-lp-kleur]', 'lpKleur', lp.kleur);
+        markActive('[data-lp-afstand]', 'lpAfstand', lp.afstand);
+        markActive('[data-lp-meterkast]', 'lpMeterkast', lp.meterkast);
+        markChips('[data-lp-extra]', 'lpExtra', lp.extra);
+        markActive('[data-termijn]', 'termijn', state.uitvoertermijn);
+        qa('[data-quick-lp-color]').forEach((element) => {
+          const button = element as HTMLElement;
+          button.style.boxShadow = button.dataset.quickLpColor === lp.kleur ? '0 0 0 2px #fff, 0 0 0 3.5px var(--brand)' : '';
+        });
+        qa('[data-lp-bg]').forEach((element) => {
+          const btn = element as HTMLElement;
+          const active = btn.dataset.lpBg === lp.gevelBg;
+          btn.style.borderColor = active ? 'var(--brand)' : '#e2e8f0';
+          btn.style.backgroundColor = active ? '#ffffff' : 'transparent';
+          btn.style.color = active ? '#0f172a' : '#64748b';
+        });
+      }
+
+      function updateStudio(): void {
+        const active = stageActive();
+        stage.classList.toggle('hidden', !active);
+        if (!active) return;
+        const isGk = state.flow === 'groepenkast';
+        studioTitle.textContent = isGk ? 'Uw Groepenkast' : 'Uw Laadstation';
+        gkBar.classList.toggle('hidden', !isGk);
+        lpBar.classList.toggle('hidden', isGk);
+        lpToggle.classList.toggle('hidden', isGk);
+        specTag.classList.add('hidden');
+
+        if (isGk) {
+          const liveSpec = `${gk.fase === '3F' ? '3-Fase' : gk.fase === '1F3F' ? '1F → 3F' : '1-Fase'} • ${gk.groepenCount} gr. • ${gk.als}× 30mA ALS${gk.zwaar.length ? ` + ${gk.zwaar.length} zwaar` : ''}`;
+          const specParts = [`${gk.fase === '3F' ? '3-Fase (400V)' : gk.fase === '1F3F' ? '1F → 3F' : '1-Fase (230V)'}`, `${gk.groepenCount} groepen`, `${gk.als}× 30mA ALS`];
+          if (gk.zwaar.length) specParts.push(`+${gk.zwaar.length} grootverbruiker${gk.zwaar.length > 1 ? 's' : ''}`);
+          liveReadout.textContent = liveSpec;
+          gkSpec.textContent = specParts.join(' • ');
+          canvas.innerHTML = buildGroepenkastSVG();
+        } else {
+          const kW = lp.optie.includes('Zakelijk') ? '11/22 kW' : lp.optie.includes('eigen') ? 'Montage' : '11/22 kW';
+          const parts = [kW, lp.montage.includes('zuil') ? 'Zuil' : 'Wand', lp.kabeltype.includes('vaste') ? 'Vaste kabel' : 'Socket'];
+          liveReadout.textContent = parts.join(' • ');
+          canvas.innerHTML = buildLaadpaalSVG();
+        }
+
+        const total = configTotal();
+        const showPrice = showPrices && total > 0;
+        priceLabel.classList.toggle('hidden', !showPrice);
+        priceReadout.classList.toggle('hidden', !showPrice);
+        if (showPrice) priceReadout.textContent = priceBandwidth(total);
+      }
+
+      function configText(): string {
+        if (state.flow === 'groepenkast') {
+          return `${gk.situatie} • ${gk.aansluiting} • ${gk.groepen}${gk.zwaar.length ? ` • ${gk.zwaar.join(', ')}` : ''}${gk.extras.length ? ` • ${gk.extras.join(', ')}` : ''}`;
+        }
+        if (state.flow === 'laadpaal') {
+          return `${lp.optie} • ${lp.montage} • ${lp.kabeltype} • ${lp.kleur} • ${lp.afstand} • ${lp.meterkast}${lp.extra.length ? ` • ${lp.extra.join(', ')}` : ''}`;
+        }
+        return '';
+      }
+      function configChips(): string[] {
+        if (state.flow === 'groepenkast') return [gk.situatie, gk.aansluiting, gk.groepen, ...gk.zwaar, ...gk.extras].filter(Boolean);
+        if (state.flow === 'laadpaal') return [lp.optie, lp.montage, lp.kabeltype, lp.kleur, lp.afstand, lp.meterkast, ...lp.extra].filter(Boolean);
+        return [];
+      }
+      function renderSummary(): void {
+        const card = q('[data-config-summary]') as HTMLElement | null;
+        const text = q('[data-config-summary-text]') as HTMLElement | null;
+        const preview = q('[data-config-preview]') as HTMLElement | null;
+        const chips = q('[data-config-chips]') as HTMLElement | null;
+        const richtBox = q('[data-config-richtprijs]') as HTMLElement | null;
+        const richtWaarde = q('[data-config-richtprijs-waarde]') as HTMLElement | null;
+        if (!card || !text || !configText()) return;
+        card.classList.remove('hidden');
+        text.textContent = configText();
+        if (preview) {
+          preview.innerHTML = state.flow === 'groepenkast' ? buildGroepenkastSVG() : buildLaadpaalSVG();
+        }
+        if (chips) {
+          chips.innerHTML = configChips().map((chip) => `<span class="inline-block text-[10px] font-bold text-slate-600 bg-white border border-slate-200 rounded-full px-2 py-0.5">${esc(chip)}</span>`).join('');
+        }
+        const total = configTotal();
+        const showPrice = showPrices && total > 0;
+        if (richtBox && richtWaarde) {
+          richtBox.classList.toggle('hidden', !showPrice);
+          if (showPrice) richtWaarde.textContent = priceBandwidth(total);
+        }
+      }
+
+      q('[data-wijzig]')?.addEventListener('click', () => show(lastConfigStep || '0'));
+
+      function show(step: string): void {
+        state.step = step;
+        views.forEach((view) => (view as HTMLElement).classList.toggle('hidden', (view as HTMLElement).dataset.step !== step));
+        const value = progress[step] ?? 8;
+        progressBar.style.width = `${value}%`; pct.textContent = `${value}%`; label.textContent = labels[step] || '';
+        footer.style.display = step === 'success' ? 'none' : 'flex';
+        const showBack = step !== '0' && step !== 'success';
+        back.classList.toggle('hidden', !showBack); back.classList.toggle('flex', showBack);
+        (q('#lf-back-row') as HTMLElement).classList.toggle('hidden', !showBack);
+        if (step === 'contact') { checkBlocks(); renderSummary(); }
+        syncConfigUI();
+        updateStudio();
+      }
+
+      back.addEventListener('click', () => {
+        const path = state.flow === 'snel' ? ['0', 'snel_contact']
+          : state.flow === 'groepenkast' ? ['0', 'gk_1', 'gk_2', 'gk_3', 'gk_4', 'gk_5', 'contact']
+          : state.flow === 'laadpaal' ? ['0', 'lp_1', 'lp_2', 'lp_3', 'lp_4', 'contact']
+          : ['0'];
+        const index = path.indexOf(state.step); if (index > 0) show(path[index - 1]);
+      });
+      qa('[data-start-flow]').forEach((button) => button.addEventListener('click', () => {
+        state.flow = (button as HTMLElement).dataset.startFlow || 'groepenkast';
+        show(state.flow === 'groepenkast' ? 'gk_1' : 'lp_1');
+      }));
+      qa('[data-goto]').forEach((button) => button.addEventListener('click', () => { state.flow = 'snel'; show('snel_contact'); }));
+      qa('[data-next]').forEach((button) => button.addEventListener('click', () => show((button as HTMLElement).dataset.next || '0')));
+
+      qa('[data-gk-situatie]').forEach((button) => button.addEventListener('click', () => { gk.situatie = (button as HTMLElement).dataset.gkSituatie || ''; show('gk_2'); }));
+      qa('[data-gk-aansluiting]').forEach((button) => button.addEventListener('click', () => {
+        gk.aansluiting = (button as HTMLElement).dataset.gkAansluiting || '';
+        gk.fase = GK_AANSLUITING[gk.aansluiting]?.fase || '3F';
+        syncConfigUI(); updateStudio();
+      }));
+      qa('[data-gk-groepen]').forEach((button) => button.addEventListener('click', () => {
+        gk.groepen = (button as HTMLElement).dataset.gkGroepen || '';
+        gk.groepenCount = GK_GROEPEN[gk.groepen]?.count || 8;
+        gk.als = GK_GROEPEN[gk.groepen]?.als || 2;
+        syncConfigUI(); updateStudio();
+      }));
+      qa('[data-gk-zwaar]').forEach((button) => button.addEventListener('click', () => {
+        const value = (button as HTMLElement).dataset.gkZwaar || '';
+        gk.zwaar = gk.zwaar.includes(value) ? gk.zwaar.filter((item) => item !== value) : [...gk.zwaar, value];
+        syncConfigUI(); updateStudio();
+      }));
+      qa('[data-gk-extra]').forEach((button) => button.addEventListener('click', () => {
+        const value = (button as HTMLElement).dataset.gkExtra || '';
+        gk.extras = gk.extras.includes(value) ? gk.extras.filter((item) => item !== value) : [...gk.extras, value];
+        syncConfigUI(); updateStudio();
+      }));
+      q('[data-gk-standaard]')?.addEventListener('click', () => {
+        gk.extras = [];
+        state.service = 'Groepenkast samenstellen'; state.serviceSlug = 'groepenkast-samenstellen';
+        state.vraag1_tekst = 'Situatie & Aansluiting'; state.vraag1_antwoord = `${gk.situatie} • ${gk.aansluiting}`;
+        state.vraag2_tekst = 'Groepen & Grootverbruikers'; state.vraag2_antwoord = `${gk.groepen} • ${gk.zwaar.length ? gk.zwaar.join(', ') : 'Standaard huishouden'}`;
+        state.vraag3_tekst = 'Beveiliging & Montage-opties'; state.vraag3_antwoord = `${gk.extras.length ? gk.extras.join(', ') : 'Standaard NEN 1010 basisuitvoering'}`;
+        lastConfigStep = 'gk_5';
+        syncConfigUI(); show('contact');
+      });
+
+      qa('[data-lp-optie]').forEach((button) => button.addEventListener('click', () => { lp.optie = (button as HTMLElement).dataset.lpOptie || ''; show('lp_2'); }));
+      qa('[data-lp-montage]').forEach((button) => button.addEventListener('click', () => { lp.montage = (button as HTMLElement).dataset.lpMontage || ''; syncConfigUI(); updateStudio(); }));
+      qa('[data-lp-kabeltype]').forEach((button) => button.addEventListener('click', () => { lp.kabeltype = (button as HTMLElement).dataset.lpKabeltype || ''; syncConfigUI(); updateStudio(); }));
+      qa('[data-lp-kleur]').forEach((button) => button.addEventListener('click', () => { lp.kleur = (button as HTMLElement).dataset.lpKleur || ''; syncConfigUI(); updateStudio(); }));
+      qa('[data-quick-lp-color]').forEach((button) => button.addEventListener('click', () => { lp.kleur = (button as HTMLElement).dataset.quickLpColor || ''; syncConfigUI(); updateStudio(); }));
+      qa('[data-lp-afstand]').forEach((button) => button.addEventListener('click', () => {
+        lp.afstand = (button as HTMLElement).dataset.lpAfstand || '';
+        lp.meters = LP_AFSTAND[lp.afstand]?.meters || '';
+        syncConfigUI(); updateStudio();
+      }));
+      qa('[data-lp-meterkast]').forEach((button) => button.addEventListener('click', () => { lp.meterkast = (button as HTMLElement).dataset.lpMeterkast || ''; syncConfigUI(); updateStudio(); }));
+      qa('[data-lp-extra]').forEach((button) => button.addEventListener('click', () => {
+        const value = (button as HTMLElement).dataset.lpExtra || '';
+        lp.extra = lp.extra.includes(value) ? lp.extra.filter((item) => item !== value) : [...lp.extra, value];
+        syncConfigUI(); updateStudio();
+      }));
+      qa('[data-lp-bg]').forEach((button) => button.addEventListener('click', () => { lp.gevelBg = ((button as HTMLElement).dataset.lpBg === 'donker' ? 'donker' : 'rood'); syncConfigUI(); updateStudio(); }));
+      qa('[data-termijn]').forEach((button) => button.addEventListener('click', () => { state.uitvoertermijn = (button as HTMLElement).dataset.termijn || ''; markActive('[data-termijn]', 'termijn', state.uitvoertermijn); }));
+
+      qa('[data-final]').forEach((button) => button.addEventListener('click', () => {
+        if ((button as HTMLElement).dataset.final === 'groepenkast') {
+          state.service = 'Groepenkast samenstellen'; state.serviceSlug = 'groepenkast-samenstellen';
+          state.vraag1_tekst = 'Situatie & Aansluiting'; state.vraag1_antwoord = `${gk.situatie} • ${gk.aansluiting}`;
+          state.vraag2_tekst = 'Groepen & Grootverbruikers'; state.vraag2_antwoord = `${gk.groepen} • ${gk.zwaar.length ? gk.zwaar.join(', ') : 'Standaard huishouden'}`;
+          state.vraag3_tekst = 'Beveiliging & Montage-opties'; state.vraag3_antwoord = `${gk.extras.length ? gk.extras.join(', ') : 'Standaard NEN 1010 basisuitvoering'}`;
+          lastConfigStep = 'gk_5';
+        } else {
+          state.service = 'Laadpaal & Meterkast samenstellen'; state.serviceSlug = 'laadpaal-meterkast-samenstellen';
+          state.vraag1_tekst = 'Laadoplossing & Montage'; state.vraag1_antwoord = `${lp.optie} • ${lp.montage}`;
+          state.vraag2_tekst = 'Kabel & Kleur'; state.vraag2_antwoord = `${lp.kabeltype} • ${lp.kleur} • ${lp.afstand}`;
+          state.vraag3_tekst = 'Meterkast & Smart Extra’s'; state.vraag3_antwoord = `${lp.meterkast}${lp.extra.length ? ` • ${lp.extra.join(', ')}` : ''}`;
+          lastConfigStep = 'lp_4';
+        }
+        show('contact');
+      }));
+
+      const block2 = q('#lf-block-2') as HTMLElement;
+      const block3 = q('#lf-block-3') as HTMLElement;
+      const phoneRe = /(\+31|0)\s?6?\s?[\d\s-]{8,}/;
+      const emailRe = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+      const postcodeRe = /^[1-9][0-9]{3}\s?[A-Za-z]{2}$/;
+      const validPhone = (value: string): boolean => value.replace(/\D/g, '').length >= 10 && phoneRe.test(value.trim());
+      function checkBlocks(): void {
+        if (state.flow === 'snel') return;
+        const first = state.voornaam.length >= 2 && state.achternaam.length >= 2 && validPhone(state.telefoonnummer) && emailRe.test(state.emailadres);
+        if (first || block2Unlocked) { block2Unlocked = true; block2.classList.add('is-open'); progressBar.style.width = '92%'; pct.textContent = '92%'; }
+        const second = state.adres.length >= 3 && postcodeRe.test(state.postcode) && state.woonplaats.length >= 2;
+        if ((first && second) || block3Unlocked) { block3Unlocked = true; block3.classList.add('is-open'); progressBar.style.width = '97%'; pct.textContent = '97%'; }
+      }
+      function bindInputs(names: string[]): void {
+        names.forEach((name) => {
+          const input = scope.querySelector(`[name="${name}"]`) as HTMLInputElement | HTMLTextAreaElement | null;
+          if (!input) return;
+          const update = () => { (state as any)[name] = input.value; checkBlocks(); };
+          input.addEventListener('input', update); input.addEventListener('change', update); input.addEventListener('blur', update);
+        });
+      }
+      bindInputs(['voornaam', 'achternaam', 'telefoonnummer', 'emailadres', 'adres', 'postcode', 'woonplaats', 'omschrijving', 'fax_number', 'sc_voornaam', 'sc_telefoon', 'sc_email', 'sc_omschrijving']);
+
+      const fotoInput = q('#lf-foto') as HTMLInputElement;
+      const fotoPreview = q('#lf-foto-preview') as HTMLElement;
+      fotoInput?.addEventListener('change', () => {
+        const file = fotoInput.files?.[0]; if (!file) return;
+        if (file.size > 10 * 1024 * 1024) { showError('De foto is groter dan 10MB. Kies een kleinere foto.'); return; }
+        selectedFileName = file.name;
+        const reader = new FileReader();
+        reader.onload = (event) => {
+          const image = new Image();
+          image.onload = () => {
+            let width = image.width; let height = image.height; const max = 1200;
+            if (width > max || height > max) { if (width > height) { height = Math.round((height / width) * max); width = max; } else { width = Math.round((width / height) * max); height = max; } }
+            const canvasEl = document.createElement('canvas'); canvasEl.width = width; canvasEl.height = height;
+            const context = canvasEl.getContext('2d'); if (!context) return;
+            context.drawImage(image, 0, 0, width, height); compressedPhotoBase64 = canvasEl.toDataURL('image/jpeg', 0.75);
+            fotoPreview.classList.remove('hidden'); fotoPreview.innerHTML = `<img src="${compressedPhotoBase64}" alt="Voorbeeld foto" width="48" height="48" style="width:48px;height:48px;object-fit:cover;border-radius:8px;" /><span style="flex:1;min-width:0;font-size:12px;color:#374151;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(selectedFileName)}</span><button type="button" id="lf-foto-remove" style="font-size:12px;font-weight:700;color:#dc2626;background:none;border:0;cursor:pointer;">Verwijderen</button>`;
+            fotoPreview.querySelector('#lf-foto-remove')?.addEventListener('click', () => { compressedPhotoBase64 = null; selectedFileName = ''; fotoInput.value = ''; fotoPreview.classList.add('hidden'); fotoPreview.innerHTML = ''; });
+          };
+          image.src = (event.target as FileReader).result as string;
+        };
+        reader.readAsDataURL(file);
+      });
+
+      function showError(message: string, id = 'lf-error'): void { const element = q(`#${id}`) as HTMLElement | null; if (element) { element.textContent = message; element.classList.remove('hidden'); } }
+      function hideError(id = 'lf-error'): void { q(`#${id}`)?.classList.add('hidden'); }
+      function specSummaryLines(): string[] {
+        const lines: string[] = [];
+        if (state.flow === 'groepenkast') {
+          lines.push('— SAMENGESTELDE GROEPENKAST —', `Situatie: ${gk.situatie}`, `Aansluiting: ${gk.aansluiting}`, `Aantal groepen: ${gk.groepen}`, `Grootverbruikers: ${gk.zwaar.length ? gk.zwaar.join(', ') : 'Standaard huishouden'}`, `Beveiliging & montage-opties: ${gk.extras.length ? gk.extras.join(', ') : 'Standaard NEN 1010 opbouw'}`);
+        } else if (state.flow === 'laadpaal') {
+          lines.push('— SAMENGESTELDE LAADPAAL —', `Laadoplossing: ${lp.optie}`, `Montage: ${lp.montage}`, `Kabel: ${lp.kabeltype}`, `Kleur: ${lp.kleur}`, `Kabelroute: ${lp.afstand}`, `Meterkast: ${lp.meterkast}`, `Smart extra's: ${lp.extra.length ? lp.extra.join(', ') : 'Geen'}`);
+        }
+        const total = configTotal();
+        if (showPrices && total > 0) lines.push(`Richtprijs: ${priceBandwidth(total)}`);
+        if (state.uitvoertermijn) lines.push(`Gewenste uitvoertermijn: ${state.uitvoertermijn}`);
+        return lines;
+      }
+      function buildPayload(): any {
+        const note = ((state.omschrijving || state.sc_omschrijving) as string).trim();
+        const summary = specSummaryLines();
+        const config = summary.length ? `Configuratie ${state.service}:\n${summary.join('\n')}` : '';
+        return {
+          lead_id: 'lead_' + Date.now() + '_' + Math.random().toString(36).substring(2, 7),
+          submitted_at: new Date().toISOString(),
+          lead_type: 'website',
+          client_id: company.clientId,
+          bedrijfsnaam: company.name,
+          ontvanger_email: company.leadEmail,
+          telegram_chat_id: company.telegramChatId || '',
+          portal_url: company.portalUrl || ('https://' + company.clientId + '.leadswebdashagency.nl/api/leads'),
+          review_url: company.reviewUrl || (window.location.origin + '/review'),
+          source_url: window.location.href,
+          naam: `${state.voornaam || state.sc_voornaam} ${state.achternaam}`.trim(),
+          voornaam: state.voornaam || state.sc_voornaam,
+          achternaam: state.achternaam,
+          telefoon: state.telefoonnummer || state.sc_telefoon,
+          telefoonnummer: state.telefoonnummer || state.sc_telefoon,
+          email: state.emailadres || state.sc_email,
+          emailadres: state.emailadres || state.sc_email,
+          straat: state.adres || '',
+          address: state.adres || '',
+          postcode: state.postcode || '',
+          woonplaats: state.woonplaats || '',
+          omschrijving: [config, note].filter(Boolean).join('\n'),
+          service: state.service,
+          serviceSlug: state.serviceSlug,
+          flow: state.flow || 'standaard',
+          vraag1_tekst: state.vraag1_tekst || '',
+          vraag1_antwoord: state.vraag1_antwoord || '',
+          vraag2_tekst: state.vraag2_tekst || '',
+          vraag2_antwoord: state.vraag2_antwoord || '',
+          vraag3_tekst: state.vraag3_tekst || '',
+          vraag3_antwoord: state.vraag3_antwoord || '',
+          uitvoertermijn: state.uitvoertermijn || '',
+          foto_base64: compressedPhotoBase64 && compressedPhotoBase64.length <= 5242880 ? compressedPhotoBase64 : null,
+          foto_naam: selectedFileName || 'meterkast.jpg',
+          fax_number: state.fax_number || '',
+        };
+      }
+      function queueOffline(payload: any): void { try { const key = 'lead_offline_queue'; const queue = JSON.parse(localStorage.getItem(key) || '[]'); queue.push(payload); localStorage.setItem(key, JSON.stringify(queue)); } catch { /* local storage unavailable */ } }
+      function flushQueue(): void { try { const key = 'lead_offline_queue'; const queue: any[] = JSON.parse(localStorage.getItem(key) || '[]'); if (!queue.length) return; const remaining: any[] = []; queue.forEach((payload) => { fetch(company.webhook, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) }).then((response) => { if (!response.ok) remaining.push(payload); }).catch(() => remaining.push(payload)); }); localStorage.setItem(key, JSON.stringify(remaining)); } catch { /* local storage unavailable */ } }
+      window.addEventListener('online', flushQueue); flushQueue();
+
+      qa('button[type="submit"]').forEach((button) => button.addEventListener('click', async (event) => {
+        event.preventDefault(); const snel = state.step === 'snel_contact'; const errorId = snel ? 'lf-error-sc' : 'lf-error'; hideError(errorId);
+        if (snel) {
+          if (state.sc_voornaam.length < 2) return showError('Vul uw voornaam in.', errorId);
+          if (!validPhone(state.sc_telefoon)) return showError('Vul een geldig telefoonnummer in.', errorId);
+          if (!(q('#lf-privacy-sc') as HTMLInputElement)?.checked) return showError('Ga akkoord met de privacyverklaring om verder te gaan.', errorId);
+        } else {
+          if (state.voornaam.length < 2) return showError('Vul uw voornaam in.', errorId);
+          if (state.achternaam.length < 2) return showError('Vul uw achternaam in.', errorId);
+          if (!validPhone(state.telefoonnummer)) return showError('Vul een geldig telefoonnummer in.', errorId);
+          if (!emailRe.test(state.emailadres)) return showError('Vul een geldig e-mailadres in.', errorId);
+          if (state.adres.length < 3) return showError('Vul uw straat en huisnummer in.', errorId);
+          if (!postcodeRe.test(state.postcode)) return showError('Vul een geldige postcode in.', errorId);
+          if (state.woonplaats.length < 2) return showError('Vul uw woonplaats in.', errorId);
+          if (!(q('#lf-privacy') as HTMLInputElement)?.checked) return showError('Ga akkoord met de privacyverklaring om verder te gaan.', errorId);
+        }
+        if (state.fax_number) return;
+        const payload = buildPayload(); lastSubmittedPayload = payload; const submit = button as HTMLButtonElement; submit.disabled = true; const original = submit.innerHTML; submit.innerHTML = '<span style="opacity:.7">Versturen…</span>';
+        try {
+          const response = await fetch(company.webhook, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+          if (!response.ok) throw new Error(`HTTP ${response.status}`);
+          if (payload.foto_base64 === null && compressedPhotoBase64) q('#lf-fallback-note')?.classList.remove('hidden');
+          show('success');
+        } catch { queueOffline(payload); showError('Verzenden mislukt door een netwerkfout. Probeer het later opnieuw of bel/mail ons direct.', errorId); } finally { submit.disabled = false; submit.innerHTML = original; }
+      }));
+
+      q('#lf-whatsapp-confirm')?.addEventListener('click', () => {
+        if (!lastSubmittedPayload) return;
+        const payload = lastSubmittedPayload; const lines = [`Hallo ${company.name}, ik heb zojuist een aanvraag ingediend via de website:`, '*Klantgegevens:*', `Naam: ${payload.naam}`, `Telefoon: ${payload.telefoon}`, `E-mail: ${payload.email}`, `Adres: ${[payload.straat, payload.postcode, payload.woonplaats].filter(Boolean).join(', ')}`, '*Aanvraagdetails:*', `Dienst: ${payload.service}`, `Type: ${payload.flow}`, `${payload.vraag1_tekst}: ${payload.vraag1_antwoord}`, `${payload.vraag2_tekst}: ${payload.vraag2_antwoord}`, `${payload.vraag3_tekst}: ${payload.vraag3_antwoord}`];
+        if (payload.uitvoertermijn) lines.push(`Gewenste uitvoertermijn: ${payload.uitvoertermijn}`);
+        const summary = specSummaryLines();
+        if (summary.length) lines.push('*Samengestelde specificatie:*', ...summary);
+        if (payload.omschrijving && !summary.length) lines.push(`Toelichting: ${payload.omschrijving}`); if (payload.foto_base64) lines.push('Foto bijgevoegd: Ja');
+        const separator = company.whatsapp.includes('?') ? '&' : '?'; window.open(`${company.whatsapp}${separator}text=${encodeURIComponent(lines.join('\n'))}`, '_blank');
+      });
+
+      q('#lf-reset-form')?.addEventListener('click', () => {
+        Object.assign(state, { step: '0', flow: 'standaard', service: '', serviceSlug: '', voornaam: '', achternaam: '', telefoonnummer: '', emailadres: '', adres: '', postcode: '', woonplaats: '', omschrijving: '', sc_voornaam: '', sc_telefoon: '', sc_email: '', sc_omschrijving: '', vraag1_tekst: '', vraag1_antwoord: '', vraag2_tekst: '', vraag2_antwoord: '', vraag3_tekst: '', vraag3_antwoord: '', uitvoertermijn: '' });
+        gk.situatie = ''; gk.aansluiting = '3-Fase Groepenkast (3×230/400V Krachtstroom)'; gk.fase = '3F'; gk.groepen = '7 – 8 groepen — Gemiddelde gezinswoning'; gk.groepenCount = 8; gk.als = 2; gk.zwaar = ['Inductiekookplaat / Elektrisch koken']; gk.extras = [];
+        lp.optie = 'Slim Thuis-laadstation incl. montage (11 / 22 kW)'; lp.montage = 'Wandmontage aan de gevel'; lp.kabeltype = 'Met vaste laadkabel (5–7m)'; lp.kleur = 'Mat Zwart'; lp.afstand = 'Gemiddeld: 5 tot 15 meter (langs gevel of onder oprit)'; lp.meters = '5 – 15 m'; lp.meterkast = 'Eigen 3-fase laadgroep in huidige meterkast'; lp.extra = ['Dynamic Load Balancing op slimme P1-meter']; lp.gevelBg = 'rood';
+        compressedPhotoBase64 = null; selectedFileName = ''; lastSubmittedPayload = null; lastConfigStep = ''; block2Unlocked = false; block3Unlocked = false;
+        qa('input').forEach((input) => { const field = input as HTMLInputElement; if (field.type === 'checkbox') field.checked = false; else field.value = ''; }); qa('textarea').forEach((textarea) => { (textarea as HTMLTextAreaElement).value = ''; });
+        block2.classList.remove('is-open'); block3.classList.remove('is-open'); fotoPreview?.classList.add('hidden'); if (fotoPreview) fotoPreview.innerHTML = ''; q('[data-config-summary]')?.classList.add('hidden'); syncConfigUI(); show('0');
+      });
+
+      if (preselectedService.includes('groepenkast') || preselectedService.includes('stoppenkast') || preselectedService.includes('meterkast')) { state.flow = 'groepenkast'; show('gk_1'); }
+      else if (preselectedService.includes('laadpaal') || preselectedService.includes('laadzuil') || preselectedService.includes('load-balancing')) { if (enableLaadpaal) { state.flow = 'laadpaal'; show('lp_1'); } else { show('0'); } }
+      else { const match = services.find((service) => service.slug === preselectedService); if (match) { state.service = match.name; state.serviceSlug = match.slug; } show('0'); }
+      syncConfigUI(); updateStudio();
+    }
+  })();
+</script>

@@ -1,3 +1,70 @@
+// ============================================================
+// V18 CENTRALE INSTELLINGEN — pas alleen dit blok aan
+// ============================================================
+
+export type SiteMode = 'demo' | 'full';
+export type HeroMode = 'demo' | 'standard' | 'configurator' | 'hybrid';
+export type ConfiguratorType = 'dak' | 'kozijn' | 'elektra';
+export type HeroTab = 'standard' | 'configurator';
+
+export interface SiteSettings {
+  siteMode: SiteMode;
+  heroMode: HeroMode;
+  configuratorType: ConfiguratorType | null;
+  defaultHeroTab: HeroTab;
+  showConfiguratorPrices: boolean;
+  liveLeadsEnabled: boolean;
+}
+
+export const siteSettings: SiteSettings = {
+  siteMode: 'demo',
+  heroMode: 'demo',
+  configuratorType: 'dak',
+  defaultHeroTab: 'standard',
+  showConfiguratorPrices: false,
+  liveLeadsEnabled: false,
+};
+
+// Build-time validatie van instellingen-combinaties
+const validConfiguratorTypes: ConfiguratorType[] = ['dak', 'kozijn', 'elektra'];
+const validHeroModes: HeroMode[] = ['demo', 'standard', 'configurator', 'hybrid'];
+
+function validateSettings(s: SiteSettings): void {
+  if (!['demo', 'full'].includes(s.siteMode)) {
+    throw new Error(`[siteSettings] Ongeldige siteMode "${s.siteMode}" — gebruik 'demo' of 'full'.`);
+  }
+  if (!validHeroModes.includes(s.heroMode)) {
+    throw new Error(`[siteSettings] Ongeldige heroMode "${s.heroMode}" — gebruik 'demo' | 'standard' | 'configurator' | 'hybrid'.`);
+  }
+  if (s.heroMode === 'standard') {
+    if (s.configuratorType !== null) {
+      throw new Error(`[siteSettings] heroMode 'standard' vereist configuratorType: null (nu: "${s.configuratorType}").`);
+    }
+  } else {
+    if (s.configuratorType === null || !validConfiguratorTypes.includes(s.configuratorType)) {
+      throw new Error(`[siteSettings] heroMode '${s.heroMode}' vereist een geldig configuratorType: 'dak' | 'kozijn' | 'elektra' (nu: ${JSON.stringify(s.configuratorType)}).`);
+    }
+  }
+  if (!['standard', 'configurator'].includes(s.defaultHeroTab)) {
+    throw new Error(`[siteSettings] Ongeldige defaultHeroTab "${s.defaultHeroTab}" — gebruik 'standard' of 'configurator'.`);
+  }
+  if (s.siteMode === 'demo' && s.liveLeadsEnabled) {
+    throw new Error('[siteSettings] siteMode \'demo\' staat live leads niet toe — zet liveLeadsEnabled op false of siteMode op \'full\'.');
+  }
+}
+
+validateSettings(siteSettings);
+
+export const isDemoMode = siteSettings.siteMode === 'demo';
+export const showHeroToggle = siteSettings.heroMode === 'demo' || siteSettings.heroMode === 'hybrid';
+export const showHeroStandard = siteSettings.heroMode === 'demo' || siteSettings.heroMode === 'hybrid' || siteSettings.heroMode === 'standard';
+export const showHeroConfigurator = siteSettings.heroMode === 'demo' || siteSettings.heroMode === 'hybrid' || siteSettings.heroMode === 'configurator';
+export const showHeroTooltip = siteSettings.heroMode === 'demo';
+
+// ============================================================
+// BEDRIJFSGEGEVENS
+// ============================================================
+
 export const company = {
   name: 'ABC Loodgieter',
   clientId: 'abcloodgieter',

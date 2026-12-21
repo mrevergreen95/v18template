@@ -1,0 +1,38 @@
+{
+  "version": 1,
+  "configurators": [
+    {
+      "id": "dak",
+      "name": "Dak & Dakkapel Configurator",
+      "repo": "https://github.com/webdash-agency/v17-dakconfigurator",
+      "branch": "main",
+      "commitSha": "7799f97a4cebb26e3b8ee06ce799b6069e5b2df2",
+      "component": "src/components/configurators/DakConfigurator.astro",
+      "assets": "public/configurator/dak",
+      "assetFiles": ["dak-bg-plat.webp", "dak-bg-schuin.webp", "dk-bg-antraciet.webp", "dk-bg-rood.webp"],
+      "assetMinBytes": 10000
+    },
+    {
+      "id": "kozijn",
+      "name": "Kozijn & Porsche Configurator",
+      "repo": "https://github.com/webdash-agency/v17-kozijnconfigurator",
+      "branch": "main",
+      "commitSha": "dbb5f8fdd4593f747fb3585350a2a39dcfbc6c37",
+      "component": "src/components/configurators/KozijnConfigurator.astro",
+      "assets": "public/configurator/kozijn",
+      "assetFiles": ["kozijn-bg-donker.webp", "kozijn-bg-rood.webp", "pui-bg-donker.webp", "pui-bg-rood.webp"],
+      "assetMinBytes": 10000
+    },
+    {
+      "id": "elektra",
+      "name": "Elektra & Laadpaal Configurator",
+      "repo": "https://github.com/webdash-agency/v17-elektraconfigurator",
+      "branch": "main",
+      "commitSha": "e12ff05ff74340758b8f37cc4392b40a41f39ad0",
+      "component": "src/components/configurators/ElektraConfigurator.astro",
+      "assets": "public/configurator/elektra",
+      "assetFiles": ["laadpaal-bg-donker.webp", "laadpaal-bg-rood.webp", "meterkast-bg-hout.webp", "meterkast-bg-modern.webp"],
+      "assetMinBytes": 10000
+    }
+  ]
+}

@@ -1,6 +1,8 @@
 import { getCollection } from 'astro:content';
+import { siteSettings } from '@/lib/data';
 
 export async function GET() {
+  if (siteSettings.siteMode === 'demo') return new Response(null, { status: 404, statusText: 'Not Found' });
   const posts = (await getCollection('blog')).sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf());
   return new Response(
     JSON.stringify(

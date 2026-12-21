@@ -1,0 +1,170 @@
+---
+import { company, services, locations } from '@/lib/data';
+import Icon from '@/components/Icon.astro';
+import '@/styles/globals.css';
+---
+
+<header class="relative z-50 bg-white border-b border-gray-100">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+    <div class="flex items-center justify-between h-20">
+      <span class="flex items-center gap-2.5 shrink-0" aria-label={company.name}>
+        <span class="w-11 h-11 rounded-xl bg-brand-primary text-white flex items-center justify-center font-extrabold text-lg shadow-sm">KC</span>
+        <span class="font-extrabold text-xl text-text-dark tracking-tight">Kozijn<span class="text-brand-primary">Configurator</span></span>
+      </span>
+
+      <nav class="hidden lg:flex items-center gap-1" aria-label="Hoofdnavigatie">
+        <span class="px-4 py-2 text-gray-700 font-semibold text-sm rounded-lg cursor-default">Home</span>
+
+        <div class="relative group" data-dropdown>
+          <button type="button" class="flex items-center gap-1.5 px-4 py-2 text-gray-700 hover:text-brand-primary font-semibold text-sm rounded-lg hover:bg-brand-tint/40 transition-colors" aria-expanded="false" aria-haspopup="true" data-dropdown-trigger>
+            Diensten
+            <Icon name="chevronDown" class="w-4 h-4 transition-transform duration-200" />
+          </button>
+          <div class="absolute left-0 top-full pt-2 z-50 hidden" data-dropdown-menu style="min-width: 640px;">
+            <div class="bg-white border border-gray-100 rounded-2xl shadow-xl p-4 max-h-[70vh] overflow-y-auto">
+              <div class="grid grid-cols-2 gap-x-4">
+                {services.map((s) => (
+                  <span class="flex items-center gap-2.5 pl-3 pr-3 py-1.5 rounded-xl text-[13px] font-medium text-gray-600 cursor-default">
+                    <Icon name={s.icon} class="w-3.5 h-3.5 text-brand-primary shrink-0" />
+                    {s.name}
+                  </span>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="relative group" data-dropdown>
+          <button type="button" class="flex items-center gap-1.5 px-4 py-2 text-gray-700 hover:text-brand-primary font-semibold text-sm rounded-lg hover:bg-brand-tint/40 transition-colors" aria-expanded="false" aria-haspopup="true" data-dropdown-trigger>
+            Werkgebied
+            <Icon name="chevronDown" class="w-4 h-4 transition-transform duration-200" />
+          </button>
+          <div class="absolute left-0 top-full pt-2 z-50 hidden" data-dropdown-menu style="min-width: 320px;">
+            <div class="bg-white border border-gray-100 rounded-2xl shadow-xl p-3 grid grid-cols-2 gap-1">
+              {locations.map((l) => (
+                <span class="flex items-center gap-2 px-3 py-2 rounded-xl text-sm font-medium text-gray-700 cursor-default">
+                  <Icon name="mapPin" class="w-4 h-4 text-brand-primary shrink-0" />
+                  {l.name}
+                </span>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        <span class="px-4 py-2 text-gray-700 font-semibold text-sm rounded-lg cursor-default">Blog</span>
+        <span class="px-4 py-2 text-gray-700 font-semibold text-sm rounded-lg cursor-default">Contact</span>
+      </nav>
+
+      <div class="flex items-center gap-3">
+        <button type="button" onclick={`window.location.href='${company.phoneLink}'`} class="hidden lg:flex bg-brand-primary hover:bg-brand-primary-dark text-white font-bold text-sm px-5 py-2.5 rounded-xl shadow-sm hover:shadow-md transition-all items-center gap-2">
+          <Icon name="phone" class="w-4 h-4" />
+          Bel Nu
+        </button>
+        <button type="button" class="lg:hidden p-2 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors" aria-expanded="false" aria-label="Menu openen" data-mobile-trigger>
+          <span data-mobile-icon-open><Icon name="menu" class="w-6 h-6" /></span>
+          <span data-mobile-icon-close class="hidden"><Icon name="close" class="w-6 h-6" /></span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div class="hidden lg:hidden border-t border-gray-100 bg-white max-h-[80vh] overflow-y-auto shadow-xl" data-mobile-panel>
+    <div class="px-4 py-4 space-y-1">
+      <span class="block px-3 py-2.5 rounded-xl text-sm font-semibold text-gray-700 cursor-default">Home</span>
+
+      <div>
+        <button type="button" class="w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-semibold text-gray-700 hover:bg-brand-tint/40 transition-colors" data-acc-trigger aria-expanded="false">
+          Diensten
+          <Icon name="chevronDown" class="w-4 h-4 transition-transform" data-acc-icon />
+        </button>
+        <div class="hidden pl-3 pb-2" data-acc-panel>
+          <div class="grid grid-cols-2 gap-1">
+            {services.map((s) => (
+              <span class="flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-[13px] text-gray-600 cursor-default">
+                <Icon name={s.icon} class="w-3.5 h-3.5 text-brand-primary shrink-0" />
+                {s.name}
+              </span>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <button type="button" class="w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-semibold text-gray-700 hover:bg-brand-tint/40 transition-colors" data-acc-trigger aria-expanded="false">
+          Werkgebied
+          <Icon name="chevronDown" class="w-4 h-4 transition-transform" data-acc-icon />
+        </button>
+        <div class="hidden pl-3 pb-2" data-acc-panel>
+          <div class="grid grid-cols-2 gap-1">
+            {locations.map((l) => (
+              <span class="flex items-center gap-2 px-3 py-2 rounded-lg text-sm text-gray-600 cursor-default">
+                <Icon name="mapPin" class="w-4 h-4 text-brand-primary shrink-0" />
+                {l.name}
+              </span>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      <span class="block px-3 py-2.5 rounded-xl text-sm font-semibold text-gray-700 cursor-default">Blog</span>
+      <span class="block px-3 py-2.5 rounded-xl text-sm font-semibold text-gray-700 cursor-default">Contact</span>
+
+      <button type="button" onclick={`window.location.href='${company.phoneLink}'`} class="w-full mt-2 bg-brand-primary hover:bg-brand-primary-dark text-white font-bold text-sm py-3 rounded-xl flex items-center justify-center gap-2 transition-colors">
+        <Icon name="phone" class="w-4 h-4" />
+        Bel {company.phone}
+      </button>
+    </div>
+  </div>
+</header>
+
+<script>
+  document.querySelectorAll('[data-dropdown]').forEach((dd) => {
+    const trigger = dd.querySelector('[data-dropdown-trigger]') as HTMLElement;
+    const menu = dd.querySelector('[data-dropdown-menu]') as HTMLElement;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const open = () => {
+      clearTimeout(timer);
+      menu.classList.remove('hidden');
+      trigger.setAttribute('aria-expanded', 'true');
+      (trigger.querySelector('svg') as HTMLElement)?.classList.add('rotate-180');
+    };
+    const close = () => {
+      timer = setTimeout(() => {
+        menu.classList.add('hidden');
+        trigger.setAttribute('aria-expanded', 'false');
+        (trigger.querySelector('svg') as HTMLElement)?.classList.remove('rotate-180');
+      }, 150);
+    };
+    dd.addEventListener('mouseenter', open);
+    dd.addEventListener('mouseleave', close);
+    trigger.addEventListener('click', () => {
+      if (menu.classList.contains('hidden')) { clearTimeout(timer); open(); }
+      else { close(); }
+    });
+  });
+
+  const mobileTrigger = document.querySelector('[data-mobile-trigger]') as HTMLElement;
+  const mobilePanel = document.querySelector('[data-mobile-panel]') as HTMLElement;
+  const iconOpen = document.querySelector('[data-mobile-icon-open]') as HTMLElement;
+  const iconClose = document.querySelector('[data-mobile-icon-close]') as HTMLElement;
+  if (mobileTrigger && mobilePanel) {
+    mobileTrigger.addEventListener('click', () => {
+      const isOpen = !mobilePanel.classList.contains('hidden');
+      mobilePanel.classList.toggle('hidden', isOpen);
+      iconOpen.classList.toggle('hidden', !isOpen);
+      iconClose.classList.toggle('hidden', isOpen);
+      mobileTrigger.setAttribute('aria-expanded', String(!isOpen));
+    });
+  }
+
+  document.querySelectorAll('[data-acc-trigger]').forEach((btn) => {
+    const panel = btn.parentElement!.querySelector('[data-acc-panel]') as HTMLElement;
+    const icon = (btn as HTMLElement).querySelector('[data-acc-icon]') as HTMLElement;
+    btn.addEventListener('click', () => {
+      const isOpen = !panel.classList.contains('hidden');
+      panel.classList.toggle('hidden', isOpen);
+      icon.classList.toggle('rotate-180', !isOpen);
+      btn.setAttribute('aria-expanded', String(!isOpen));
+    });
+  });
+</script>

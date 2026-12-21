@@ -1,8 +1,11 @@
 import type { APIRoute } from 'astro';
 import { company, services, locations } from '@/lib/data';
 import { getCollection } from 'astro:content';
+import { siteSettings } from '@/lib/data';
+
 
 export const GET: APIRoute = async () => {
+  if (siteSettings.siteMode === 'demo') return new Response(null, { status: 404, statusText: 'Not Found' });
   const posts = await getCollection('blog');
   const lastmod = new Date().toISOString().split('T')[0];
 

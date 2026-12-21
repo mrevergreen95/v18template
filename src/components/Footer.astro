@@ -1,5 +1,5 @@
 ---
-import { company, services, serviceCategories, locations } from '@/lib/data';
+import { isDemoMode, company, services, serviceCategories, locations } from '@/lib/data';
 import Icon from '@/components/Icon.astro';
 import '@/styles/globals.css';
 
@@ -46,7 +46,7 @@ const year = new Date().getFullYear();
             </summary>
             <ul class="mt-2 space-y-1.5 pb-1">
               {services.filter((s) => s.category === cat.slug).map((s) => (
-                <li><a href={`/diensten/${s.slug}`} class="text-sm text-gray-400 hover:text-brand-primary transition-colors">{s.name}</a></li>
+                <li><a href={isDemoMode ? "/#alle-diensten" : `/diensten/${s.slug}`} class="text-sm text-gray-400 hover:text-brand-primary transition-colors">{s.name}</a></li>
               ))}
             </ul>
           </details>
@@ -57,7 +57,7 @@ const year = new Date().getFullYear();
         <h3 class="font-extrabold text-sm uppercase tracking-wider mb-4 text-white">Werkgebied</h3>
         <div class="grid grid-cols-2 gap-x-4 gap-y-2">
           {locations.map((l) => (
-            <a href={`/locaties/${l.slug}`} class="text-sm text-gray-400 hover:text-brand-primary transition-colors">{l.name}</a>
+            <a href={isDemoMode ? "/#werkgebied" : `/locaties/${l.slug}`} class="text-sm text-gray-400 hover:text-brand-primary transition-colors">{l.name}</a>
           ))}
         </div>
       </div>
@@ -73,12 +73,12 @@ const year = new Date().getFullYear();
         </div>
         <h3 class="font-extrabold text-sm uppercase tracking-wider mb-3 text-white">Pagina's</h3>
         <ul class="space-y-2">
-          <li><a href="/over-ons" class="text-sm text-gray-400 hover:text-brand-primary transition-colors">Over Ons</a></li>
-          <li><a href="/contact" class="text-sm text-gray-400 hover:text-brand-primary transition-colors">Contact</a></li>
-          <li><a href="/blog" class="text-sm text-gray-400 hover:text-brand-primary transition-colors">Blog</a></li>
-          <li><a href="/review" class="text-sm text-gray-400 hover:text-brand-primary transition-colors">Review</a></li>
-          <li><a href="/privacy" class="text-sm text-gray-400 hover:text-brand-primary transition-colors">Privacybeleid</a></li>
-          <li><a href="/algemene-voorwaarden" class="text-sm text-gray-400 hover:text-brand-primary transition-colors">Algemene Voorwaarden</a></li>
+          <li><a href={isDemoMode ? "/#lead-form" : "/over-ons"} class="text-sm text-gray-400 hover:text-brand-primary transition-colors">Over Ons</a></li>
+          <li><a href={isDemoMode ? "/#lead-form" : "/contact"} class="text-sm text-gray-400 hover:text-brand-primary transition-colors">Contact</a></li>
+          <li><a href={isDemoMode ? "/#specialisaties" : "/blog"} class="text-sm text-gray-400 hover:text-brand-primary transition-colors">Blog</a></li>
+          <li><a href={isDemoMode ? "/#lead-form" : "/review"} class="text-sm text-gray-400 hover:text-brand-primary transition-colors">Review</a></li>
+          <li><a href={isDemoMode ? "/#lead-form" : "/privacy"} class="text-sm text-gray-400 hover:text-brand-primary transition-colors">Privacybeleid</a></li>
+          <li><a href={isDemoMode ? "/#lead-form" : "/algemene-voorwaarden"} class="text-sm text-gray-400 hover:text-brand-primary transition-colors">Algemene Voorwaarden</a></li>
         </ul>
       </div>
     </div>

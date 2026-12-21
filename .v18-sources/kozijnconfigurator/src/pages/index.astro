@@ -1,0 +1,85 @@
+---
+import { company } from '@/lib/data';
+import Layout from '@/layouts/Layout.astro';
+import Icon from '@/components/Icon.astro';
+import LeadForm from '@/components/LeadForm.astro';
+import '@/styles/globals.css';
+
+const title = 'KozijnConfigurator — Kozijnen, Schuifpuien & Deuren op Maat';
+const description = 'Stel online uw nieuwe kunststof of aluminium kozijnen, hefschuifpui en deuren samen. Gratis inmeting aan huis, HR++ en Triple glas met ISDE-voordeel en vakkundige montage.';
+
+const heroChecklist = [
+  'Gratis technische inmeting en persoonlijk advies aan huis',
+  'Kunststof HVL-houtlook & slank aluminium op maat',
+  'HR++ en Triple glas met hoge ISDE-subsidie mogelijk',
+  'Vakkundige montage, binnenafwerking & 15 jaar garantie',
+];
+---
+
+<Layout title={title} description={description} preloadImage="/hero-kozijnen.webp">
+  {/* HERO */}
+  <section class="relative flex items-center justify-center overflow-hidden min-w-0 lg:min-h-[780px]">
+    <div class="absolute inset-0">
+      <img src="/hero-kozijnen.webp" alt="Gerenoveerde Nederlandse woning met antraciet kunststof kozijnen en brede hefschuifpui aan het terras" width="1920" height="1080" fetchpriority="high" decoding="async" class="w-full h-full object-cover hero-kenburns" />
+      <div class="absolute inset-0" style="background: linear-gradient(135deg, rgba(0,0,0,0.78) 0%, rgba(0,0,0,0.64) 100%);"></div>
+    </div>
+
+    <div class="relative z-10 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 pb-16 sm:pt-14 sm:pb-20 lg:pt-20 lg:pb-28">
+      <div class="grid lg:grid-cols-2 gap-10 sm:gap-12 items-center justify-items-center text-center lg:text-left min-w-0">
+        <div class="flex flex-col items-center lg:items-start min-w-0 w-full">
+          <span class="inline-flex items-center gap-2 border text-xs font-bold px-3.5 py-1.5 rounded-full mb-6 uppercase tracking-wider bg-brand-primary/20 border-brand-primary/50 text-white">
+            <span class="w-2 h-2 rounded-full animate-pulse bg-brand-primary"></span>
+            Maatwerk kozijnen & schuifpuien — inclusief inmeten & montage
+          </span>
+          <h1 class="font-extrabold leading-[1.12] tracking-tight mb-6 text-white" style="font-size: clamp(32px, 5vw, 54px);">
+            Stel uw nieuwe <span class="text-brand-primary">kozijnen</span><br />en schuifpui samen
+          </h1>
+          <p class="text-gray-200 text-lg leading-relaxed mb-8 max-w-lg mx-auto lg:mx-0">
+            Van enkele draai-kiepramen tot een brede hefschuifpui of complete woningrenovatie. Ontwerp uw uitvoering direct visueel op de gevel en ontvang een heldere maatwerkofferte.
+          </p>
+          <ul class="hidden lg:inline-block space-y-3 lg:mb-8 text-left">
+            {heroChecklist.map((item) => (
+              <li class="flex items-center gap-3">
+                <span class="w-5 h-5 rounded-full bg-brand-primary flex items-center justify-center shrink-0"><Icon name="check" class="w-3 h-3 text-white" /></span>
+                <span class="font-semibold text-sm sm:text-base text-white">{item}</span>
+              </li>
+            ))}
+          </ul>
+          <div class="hidden lg:w-full lg:flex lg:justify-start lg:items-start lg:text-left lg:self-start">
+            <div class="scale-[0.62] origin-left bg-white/10 backdrop-blur-md border border-white/20 rounded-xl p-4 max-w-xs">
+              <div class="flex items-center gap-1 mb-1.5">
+                {[0,1,2,3,4].map(() => <Icon name="star" class="w-4 h-4 text-amber-400" />)}
+              </div>
+              <p class="text-white font-bold text-sm">Klantbeoordeling</p>
+              <p class="text-gray-300 text-xs">5,0 op 5 — op basis van tevreden klanten</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="w-full max-w-md min-w-0 mx-auto lg:mx-0 lg:ml-auto" id="lead-form">
+          <LeadForm />
+        </div>
+
+        <div class="lg:hidden w-full max-w-md mx-auto text-left">
+          <ul class="space-y-3 mb-8 text-left">
+            {heroChecklist.map((item) => (
+              <li class="flex items-center gap-3">
+                <span class="w-5 h-5 rounded-full bg-brand-primary flex items-center justify-center shrink-0"><Icon name="check" class="w-3 h-3 text-white" /></span>
+                <span class="font-semibold text-sm sm:text-base text-white">{item}</span>
+              </li>
+            ))}
+          </ul>
+          <div class="flex justify-center">
+            <div class="w-full max-w-xs bg-white/10 backdrop-blur-md border border-white/20 rounded-xl p-4 text-left">
+              <div class="flex items-center gap-1 mb-1.5">
+                {[0,1,2,3,4].map(() => <Icon name="star" class="w-4 h-4 text-amber-400" />)}
+              </div>
+              <p class="text-white font-bold text-sm">Klantbeoordeling</p>
+              <p class="text-gray-300 text-xs">5,0 op 5 — op basis van tevreden klanten</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</Layout>

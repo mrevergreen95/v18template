@@ -1,5 +1,5 @@
 ---
-import { company, services, serviceCategories, locations } from '@/lib/data';
+import { company, services, serviceCategories, locations, isDemoMode } from '@/lib/data';
 import Icon from '@/components/Icon.astro';
 import '@/styles/globals.css';
 ---
@@ -34,7 +34,7 @@ import '@/styles/globals.css';
                     </a>
                     <div class="mt-0.5">
                       {services.filter((s) => s.category === cat.slug).map((s) => (
-                        <a href={`/diensten/${s.slug}`} class="flex items-center gap-2.5 pl-12 pr-3 py-1.5 rounded-xl text-[13px] font-medium text-gray-600 hover:bg-brand-tint/60 hover:text-brand-primary transition-colors">
+                        <a href={isDemoMode ? "/#alle-diensten" : `/diensten/${s.slug}`} class="flex items-center gap-2.5 pl-12 pr-3 py-1.5 rounded-xl text-[13px] font-medium text-gray-600 hover:bg-brand-tint/60 hover:text-brand-primary transition-colors">
                           <Icon name={s.icon} class="w-3.5 h-3.5 text-brand-primary shrink-0" />
                           {s.name}
                         </a>
@@ -55,7 +55,7 @@ import '@/styles/globals.css';
           <div class="absolute left-0 top-full pt-2 z-50 hidden" data-dropdown-menu style="min-width: 320px;">
             <div class="bg-white border border-gray-100 rounded-2xl shadow-xl p-3 grid grid-cols-2 gap-1">
               {locations.map((l) => (
-                <a href={`/locaties/${l.slug}`} class="flex items-center gap-2 px-3 py-2 rounded-xl text-sm font-medium text-gray-700 hover:bg-brand-tint hover:text-brand-primary transition-colors">
+                <a href={isDemoMode ? "/#werkgebied" : `/locaties/${l.slug}`} class="flex items-center gap-2 px-3 py-2 rounded-xl text-sm font-medium text-gray-700 hover:bg-brand-tint hover:text-brand-primary transition-colors">
                   <Icon name="mapPin" class="w-4 h-4 text-brand-primary shrink-0" />
                   {l.name}
                 </a>
@@ -64,8 +64,8 @@ import '@/styles/globals.css';
           </div>
         </div>
 
-        <a href="/blog" class="px-4 py-2 text-gray-700 hover:text-brand-primary font-semibold text-sm rounded-lg hover:bg-brand-tint/40 transition-colors">Blog</a>
-        <a href="/contact" class="px-4 py-2 text-gray-700 hover:text-brand-primary font-semibold text-sm rounded-lg hover:bg-brand-tint/40 transition-colors">Contact</a>
+        <a href={isDemoMode ? "/#specialisaties" : "/blog"} class="px-4 py-2 text-gray-700 hover:text-brand-primary font-semibold text-sm rounded-lg hover:bg-brand-tint/40 transition-colors">Blog</a>
+        <a href={isDemoMode ? "/#lead-form" : "/contact"} class="px-4 py-2 text-gray-700 hover:text-brand-primary font-semibold text-sm rounded-lg hover:bg-brand-tint/40 transition-colors">Contact</a>
       </nav>
 
       <div class="flex items-center gap-3">
@@ -109,7 +109,7 @@ import '@/styles/globals.css';
               </button>
               <div class="hidden pl-4" data-acc-panel>
                 {services.filter((s) => s.category === cat.slug).map((s) => (
-                  <a href={`/diensten/${s.slug}`} class="flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-[13px] text-gray-600 hover:bg-brand-tint/60 hover:text-brand-primary transition-colors">
+                  <a href={isDemoMode ? "/#alle-diensten" : `/diensten/${s.slug}`} class="flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-[13px] text-gray-600 hover:bg-brand-tint/60 hover:text-brand-primary transition-colors">
                     <Icon name={s.icon} class="w-3.5 h-3.5 text-brand-primary shrink-0" />
                     {s.name}
                   </a>
@@ -128,7 +128,7 @@ import '@/styles/globals.css';
         <div class="hidden pl-3 pb-2" data-acc-panel>
           <div class="grid grid-cols-2 gap-1">
             {locations.map((l) => (
-              <a href={`/locaties/${l.slug}`} class="flex items-center gap-2 px-3 py-2 rounded-lg text-sm text-gray-600 hover:bg-brand-tint/60 hover:text-brand-primary transition-colors">
+              <a href={isDemoMode ? "/#werkgebied" : `/locaties/${l.slug}`} class="flex items-center gap-2 px-3 py-2 rounded-lg text-sm text-gray-600 hover:bg-brand-tint/60 hover:text-brand-primary transition-colors">
                 <Icon name="mapPin" class="w-4 h-4 text-brand-primary shrink-0" />
                 {l.name}
               </a>

@@ -1,8 +1,8 @@
 ---
-import { company, specializations, services, serviceCategories, locations, galleryImages, usps } from '@/lib/data';
+import { company, specializations, services, serviceCategories, locations, galleryImages, usps, isDemoMode } from '@/lib/data';
 import Layout from '@/layouts/Layout.astro';
 import Icon from '@/components/Icon.astro';
-import LeadForm from '@/components/LeadForm.astro';
+import HeroSwitcher from '@/components/HeroSwitcher.astro';
 import '@/styles/globals.css';
 
 const arrivalBySlug: Record<string, string> = {
@@ -93,9 +93,7 @@ const description = 'Loodgieter in Heerlen en heel Parkstad. 24/7 spoedservice v
           </div>
         </div>
 
-        <div class="w-full max-w-md mx-auto lg:mx-0 lg:ml-auto" id="lead-form">
-          <LeadForm />
-        </div>
+        <HeroSwitcher />
       </div>
     </div>
   </section>
@@ -325,6 +323,7 @@ const description = 'Loodgieter in Heerlen en heel Parkstad. 24/7 spoedservice v
   </section>
 
   {/* BLOG */}
+  {!isDemoMode && (
   <section class="py-24 lg:py-28 bg-white">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
       <div class="mb-14 text-center">
@@ -359,6 +358,7 @@ const description = 'Loodgieter in Heerlen en heel Parkstad. 24/7 spoedservice v
       </div>
     </div>
   </section>
+  )}
 </Layout>
 
 <script>

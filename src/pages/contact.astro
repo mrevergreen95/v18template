@@ -1,4 +1,6 @@
 ---
+import { siteSettings } from '@/lib/data';
+if (siteSettings.siteMode === 'demo') { return new Response(null, { status: 404, statusText: 'Not Found' }); }
 import { company, services } from '@/lib/data';
 import Layout from '@/layouts/Layout.astro';
 import Icon from '@/components/Icon.astro';

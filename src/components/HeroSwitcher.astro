@@ -1,5 +1,6 @@
 ---
 import { siteSettings, showHeroToggle, showHeroStandard, showHeroConfigurator, showHeroTooltip } from '@/lib/data';
+import { configuratorList } from '@/lib/configurators/registry';
 import Icon from '@/components/Icon.astro';
 import LeadForm from '@/components/LeadForm.astro';
 import DakConfigurator from '@/components/configurators/DakConfigurator.astro';
@@ -22,6 +23,8 @@ const ConfiguratorComponent = {
 
 const switchable = showHeroToggle; // demo | hybrid
 const initialTab = siteSettings.defaultHeroTab;
+const multipleConfigurators = configuratorList.length > 1;
+const initialConfigurator = siteSettings.configuratorType ?? 'dak';
 ---
 
 <div class="w-full max-w-md mx-auto lg:mx-0 lg:ml-auto" id={formId} data-hero-switcher data-initial-tab={initialTab}>
@@ -30,7 +33,7 @@ const initialTab = siteSettings.defaultHeroTab;
       <div
         role="tablist"
         aria-label="Kies uw aanvraagmethode"
-        class="relative flex items-center gap-1 p-1 rounded-2xl bg-white/10 backdrop-blur-md border border-white/20 shadow-lg"
+        class="relative flex items-stretch gap-1 p-1 rounded-2xl bg-white/10 backdrop-blur-md border border-white/20 shadow-lg"
       >
         <span
           data-toggle-thumb
@@ -47,12 +50,12 @@ const initialTab = siteSettings.defaultHeroTab;
           aria-selected={initialTab === 'standard' ? 'true' : 'false'}
           aria-controls={`${formId}-panel-standard`}
           class:list={[
-            'relative z-10 flex-1 flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition-colors duration-300 cursor-pointer',
+            'relative z-10 flex-1 flex flex-col items-center justify-center gap-1 px-2 py-2 sm:py-2.5 rounded-xl text-[11px] sm:text-xs font-bold leading-tight text-center transition-colors duration-300 cursor-pointer min-w-0',
             initialTab === 'standard' ? 'text-brand-dark' : 'text-white/80 hover:text-white',
           ]}
         >
           <Icon name="clipboard" class="w-4 h-4 shrink-0" />
-          Snel contact
+          <span>Snel contact</span>
         </button>
 
         <button
@@ -63,12 +66,12 @@ const initialTab = siteSettings.defaultHeroTab;
           aria-selected={initialTab === 'configurator' ? 'true' : 'false'}
           aria-controls={`${formId}-panel-configurator`}
           class:list={[
-            'relative z-10 flex-1 flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition-colors duration-300 cursor-pointer',
+            'relative z-10 flex-1 flex flex-col items-center justify-center gap-1 px-2 py-2 sm:py-2.5 rounded-xl text-[11px] sm:text-xs font-bold leading-tight text-center transition-colors duration-300 cursor-pointer min-w-0',
             initialTab === 'configurator' ? 'text-brand-dark' : 'text-white/80 hover:text-white',
           ]}
         >
           <Icon name="sparkles" class="w-4 h-4 shrink-0" />
-          Smart AI Project-Configurator
+          <span>Smart AI Project-Configurator</span>
         </button>
       </div>
 
@@ -106,7 +109,44 @@ const initialTab = siteSettings.defaultHeroTab;
         data-hero-panel="configurator"
         class:list={[switchable && initialTab !== 'configurator' ? 'hidden' : '']}
       >
-        <ConfiguratorComponent formId={`${formId}-configurator-form`} />
+        {switchable && multipleConfigurators && (
+          <div class="mb-3" data-config-sub-switcher>
+            <div
+              role="tablist"
+              aria-label="Kies uw configurator"
+              class="flex items-stretch gap-1 p-1 rounded-xl bg-white/10 backdrop-blur-md border border-white/20 shadow-md"
+            >
+              {configuratorList.map((cfg) => (
+                <button
+                  type="button"
+                  role="tab"
+                  data-config-tab={cfg.id}
+                  aria-selected={cfg.id === initialConfigurator ? 'true' : 'false'}
+                  aria-controls={`${formId}-config-${cfg.id}`}
+                  class:list={[
+                    'flex-1 flex items-center justify-center gap-1.5 px-2 py-2 rounded-lg text-[11px] sm:text-xs font-bold leading-tight text-center transition-colors duration-200 cursor-pointer min-w-0',
+                    cfg.id === initialConfigurator
+                      ? 'bg-white text-brand-dark shadow-sm'
+                      : 'text-white/80 hover:text-white',
+                  ]}
+                >
+                  <Icon name={cfg.id === 'dak' ? 'home' : cfg.id === 'kozijn' ? 'window' : 'evCharger'} class="w-3.5 h-3.5 shrink-0" />
+                  <span class="truncate">{cfg.label}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
+        <div data-config-panel="dak" id={`${formId}-config-dak`} role={switchable && multipleConfigurators ? 'tabpanel' : undefined} class:list={[switchable && multipleConfigurators && initialConfigurator !== 'dak' ? 'hidden' : '']}>
+          <DakConfigurator formId={`${formId}-configurator-form-dak`} />
+        </div>
+        <div data-config-panel="kozijn" id={`${formId}-config-kozijn`} role={switchable && multipleConfigurators ? 'tabpanel' : undefined} class:list={[switchable && multipleConfigurators && initialConfigurator !== 'kozijn' ? 'hidden' : '']}>
+          <KozijnConfigurator formId={`${formId}-configurator-form-kozijn`} />
+        </div>
+        <div data-config-panel="elektra" id={`${formId}-config-elektra`} role={switchable && multipleConfigurators ? 'tabpanel' : undefined} class:list={[switchable && multipleConfigurators && initialConfigurator !== 'elektra' ? 'hidden' : '']}>
+          <ElektraConfigurator formId={`${formId}-configurator-form-elektra`} />
+        </div>
       </div>
     )}
   </div>
@@ -118,7 +158,7 @@ const initialTab = siteSettings.defaultHeroTab;
       const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
       document.querySelectorAll('[data-hero-switcher]').forEach((root) => {
         const scope = root as HTMLElement;
-        const tabs = Array.from(scope.querySelectorAll<HTMLButtonElement>('[role="tab"]'));
+        const tabs = Array.from(scope.querySelectorAll<HTMLButtonElement>('[data-hero-toggle-wrap] [role="tab"]'));
         const panels: Record<string, HTMLElement | null> = {
           standard: scope.querySelector('[data-hero-panel="standard"]'),
           configurator: scope.querySelector('[data-hero-panel="configurator"]'),
@@ -126,6 +166,41 @@ const initialTab = siteSettings.defaultHeroTab;
         const thumb = scope.querySelector<HTMLElement>('[data-toggle-thumb]');
         const tooltip = scope.querySelector<HTMLElement>('[data-hero-tooltip]');
         let tooltipDismissed = false;
+
+        // Sub-wisselaar binnen de configurator (dak / kozijn / elektra)
+        const configTabs = Array.from(scope.querySelectorAll<HTMLButtonElement>('[data-config-tab]'));
+        const configPanels: Record<string, HTMLElement | null> = {
+          dak: scope.querySelector('[data-config-panel="dak"]'),
+          kozijn: scope.querySelector('[data-config-panel="kozijn"]'),
+          elektra: scope.querySelector('[data-config-panel="elektra"]'),
+        };
+
+        function activateConfig(id: string, focus = false): void {
+          for (const t of configTabs) {
+            const selected = t.dataset.configTab === id;
+            t.setAttribute('aria-selected', selected ? 'true' : 'false');
+            t.classList.toggle('bg-white', selected);
+            t.classList.toggle('text-brand-dark', selected);
+            t.classList.toggle('shadow-sm', selected);
+            t.classList.toggle('text-white/80', !selected);
+            if (selected && focus) t.focus();
+          }
+          for (const key of ['dak', 'kozijn', 'elektra'] as const) {
+            const panel = configPanels[key];
+            if (panel) panel.classList.toggle('hidden', key !== id);
+          }
+        }
+
+        configTabs.forEach((tab, idx) => {
+          tab.addEventListener('click', () => activateConfig(tab.dataset.configTab!));
+          tab.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+              e.preventDefault();
+              const next = configTabs[(idx + 1) % configTabs.length];
+              activateConfig(next.dataset.configTab!, true);
+            }
+          });
+        });
 
         function activate(tab: 'standard' | 'configurator', focus = false): void {
           for (const t of tabs) {
@@ -135,10 +210,8 @@ const initialTab = siteSettings.defaultHeroTab;
             t.classList.toggle('text-white/80', !selected);
             if (selected && focus) t.focus();
           }
-          if (thumb && !prefersReduced) {
-            thumb.style.transform = tab === 'configurator' ? 'translateX(100%)' : 'translateX(0)';
-          } else if (thumb) {
-            thumb.style.transition = 'none';
+          if (thumb) {
+            if (prefersReduced) thumb.style.transition = 'none';
             thumb.style.transform = tab === 'configurator' ? 'translateX(100%)' : 'translateX(0)';
           }
           for (const key of ['standard', 'configurator'] as const) {
